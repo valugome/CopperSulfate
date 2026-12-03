@@ -66,8 +66,7 @@ bioc_pkgs = c(
 #GitHub
 github_pkgs = c(
   metagMisc      = "vmikk/metagMisc",
-  pairwiseAdonis = "pmartinezarbizu/pairwiseAdonis/pairwiseAdonis",
-  maaslin3       = "biobakery/maaslin3"  
+  pairwiseAdonis = "pmartinezarbizu/pairwiseAdonis/pairwiseAdonis"
 )
 
 #Load them with the function 
@@ -580,10 +579,10 @@ ggsave("SupplementaryFigure2.png",
        width = 10, height =10, 
        dpi = 500)
 
-##SUPPLEMENTARY TABLE S3- MOCK COMMUNITIES SPECIES####
-stable3 <- top_species_zymo
-write_xlsx(stable3, 
-           "SupplementaryTable3.xlsx")
+##SUPPLEMENTARY TABLE S4- MOCK COMMUNITIES SPECIES####
+stable4 <- top_species_zymo
+write_xlsx(stable4, 
+           "SupplementaryTable4.xlsx")
 
 
 #Adding an OTU to the phyloseq object to represent unclassified reads by kraken#########
@@ -1947,8 +1946,8 @@ phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc_unclassified <- prune_
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc_unclassified ##20273 unclassified Species 
 
 
-###SUPPLEMENTARY TABLE 2####
-stable2 <- data.frame(
+###SUPPLEMENTARY TABLE 3####
+stable3 <- data.frame(
   "Taxonomic level" = c("Phylum", "Class", "Order", "Family", "Genus", "Species"),
   # Total taxa at each level
   "Number of Taxa" = c(
@@ -1989,10 +1988,10 @@ stable2 <- data.frame(
   ),
   check.names = FALSE
 ) 
-stable2
+stable3
 #Make into excel file
-write_xlsx(stable2, 
-           "SupplementaryTable2.xlsx")
+write_xlsx(stable3, 
+           "SupplementaryTable3.xlsx")
 
 
 
@@ -3293,10 +3292,10 @@ RA_family_bacteriaarchaea_plot_datenum <- ggplot(phyloseq.samples.bacteria.famil
 RA_family_bacteriaarchaea_plot_datenum
 
 
-#####SUPPLEMENTARY TABLE 4 #####
+#####SUPPLEMENTARY TABLE 5 #####
 #Using relative abundances from the object that has all taxa, plus unclassified reads. Keeping only top 10 per phase
 phyloseq_with_unclassifieds_otu.samples.family.ra.melt <- psmelt(phyloseq_with_unclassifieds_otu.samples.family.ra)
-stable4 <- phyloseq_with_unclassifieds_otu.samples.family.ra.melt %>%
+stable5 <- phyloseq_with_unclassifieds_otu.samples.family.ra.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
   group_by(System, Family, Date_num_phase_abbrv) %>%
   summarise(
@@ -3319,8 +3318,8 @@ stable4 <- phyloseq_with_unclassifieds_otu.samples.family.ra.melt %>%
          `Mean Relative Abundance (%) ± SD`,
          `Min - Max Relative Abundance (%)`)
 
-stable4
-write_xlsx(stable4, "SupplementaryTable4.xlsx")
+stable5
+write_xlsx(stable5, "SupplementaryTable5.xlsx")
 
 ##NITRIFIERS######
 ###WITHIN ALL TAXA INCLUDING UNCLASSIFIED READS####
@@ -3481,8 +3480,8 @@ RA_nitrifiers_genus_with_unclassifieds_plot_datenum <- ggplot(phyloseq_with_uncl
     axis.ticks = element_line(colour = "black", linewidth = 0.8))
 RA_nitrifiers_genus_with_unclassifieds_plot_datenum
 
-#####SUPPLEMENTARY TABLE 6 #####
-stable6 <- phyloseq_with_unclassifieds_otu.samples.genus.ra.nitrifiers.melt %>%
+#####SUPPLEMENTARY TABLE 7 #####
+stable7 <- phyloseq_with_unclassifieds_otu.samples.genus.ra.nitrifiers.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
   group_by(System, Date_num_phase_abbrv, Phylum, Class, Order, Family, Genus) %>%
   summarise(
@@ -3504,9 +3503,9 @@ stable6 <- phyloseq_with_unclassifieds_otu.samples.genus.ra.nitrifiers.melt %>%
   select(System, Phase, Class, Order, Family, Genus,
          `Mean Relative Abundance (%) ± SD`,
          `Min - Max Relative Abundance (%)`)
-stable6
-write_xlsx(stable6, 
-           "SupplementaryTable6.xlsx")
+stable7
+write_xlsx(stable7, 
+           "SupplementaryTable7.xlsx")
 
 
 #### SPECIES LEVEL#######
@@ -4505,10 +4504,10 @@ phyloseq.samples.nitrifiers.ra.species.filt.melt <- phyloseq.samples.nitrifiers.
   arrange(Nitrifying_group, Phylum, Class, Order, Family, Species) %>%
   mutate(Species = factor(Species, levels = unique(Species)))
 
-####SUPPLEMENTARY TABLE 7#####
+####SUPPLEMENTARY TABLE 8#####
 ##Which are the top most abundant taxa by group? 
 phyloseq.samples.nitrifiers.species.ra.melt <- psmelt(phyloseq.samples.nitrifiers.species.ra)
-stable7 <-  phyloseq.samples.nitrifiers.species.ra.melt %>%
+stable8 <-  phyloseq.samples.nitrifiers.species.ra.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
   group_by(System, Date_num_phase_abbrv, Phylum, Class, Order, Family, Genus) %>%
   summarise(
@@ -4530,9 +4529,9 @@ stable7 <-  phyloseq.samples.nitrifiers.species.ra.melt %>%
   select(System, Phase, Class, Order, Family, Genus,
          `Mean Relative Abundance (%) ± SD`,
          `Min - Max Relative Abundance (%)`)
-stable7
-write_xlsx(stable7, 
-           "SupplementaryTable7.xlsx")
+stable8
+write_xlsx(stable8, 
+           "SupplementaryTable8.xlsx")
 
 #If too many taxa for legend, apply the function to obtain top ones
 top_nitrifying_species_only <- top_taxa_legend(phyloseq.samples.nitrifiers.ra.species.filt.melt,
@@ -6713,7 +6712,7 @@ phase_P1_PA_time_BC_overall_adonis_df
 #####Keeping only samples that make a "stable" community at the end - PB#######
 sampleIDs_P1_P_stable <- phyloseq.samples.P1_metadata_time_cont_P %>%
   arrange(Date_num_cont) %>%
-  filter(Date_num_cont >= 119 & Date_num_cont <= 136) %>%
+  filter(Date_num_cont >= 119 & Date_num_cont <= 141) %>%
   pull(SampleID)
 
 #Now, make a new phyloseq object . Will call it "PB"
@@ -6722,7 +6721,7 @@ phyloseq_with_unclassifieds_otu.samples_P1.PB <- subset_samples(phyloseq_with_un
                                                     SampleID %in% sampleIDs_P1_P_stable) #Only middle and late third of PB
 phyloseq_with_unclassifieds_otu.samples_P1.PB<- subset_taxa(phyloseq_with_unclassifieds_otu.samples_P1.PB, 
                                                 taxa_sums(phyloseq_with_unclassifieds_otu.samples_P1.PB) > 0)
-phyloseq_with_unclassifieds_otu.samples_P1.PB #207188 taxa and 10 samples
+phyloseq_with_unclassifieds_otu.samples_P1.PB #213485 taxa and 12 samples
 
 #Metadata for phase PB
 phyloseq.samples.P1_metadata_time_cont_PB <- phyloseq.samples.P1_metadata_time_cont_P%>%
@@ -6744,7 +6743,7 @@ interchangability_overall_community_P1_BC_adonis_PB  <- adonis2(phyloseq_with_un
                                               phyloseq.samples.P1_metadata_time_cont_PB, 
                                               by = "margin",
                                               permutations = 9999)
-interchangability_overall_community_P1_BC_adonis_PB #Date_num_cont (R2 = 0.09182, p = 0.4132)
+interchangability_overall_community_P1_BC_adonis_PB #Date_num_cont (R2 = 0.08876 p = 0.3581)
 
 #Calculate Aithcison distances
 ##Clr transform
@@ -6760,7 +6759,7 @@ interchangability_overall_community_P1_aitch_adonis_PB  <- adonis2(phyloseq_with
                                                    Date_num_cont, 
                                                  phyloseq.samples.P1_metadata_time_cont_PB, by = "margin",
                                                  permutations = 9999)
-interchangability_overall_community_P1_aitch_adonis_PB #Date num association, R2 = 0.12739 , p = 0.0782 
+interchangability_overall_community_P1_aitch_adonis_PB #Date num association, R2 = 0.10811 , p = 0.0339 
 
 
 #MIRKAT with BC and Aitchison distances: 
@@ -6787,7 +6786,7 @@ interchangability_overall_community_P1_miRKAT_PB <- MiRKAT(
   nperm    = 9999,
   omnibus  = "permutation"
 )
-interchangability_overall_community_P1_miRKAT_PB #omnibus p = 0.15295
+interchangability_overall_community_P1_miRKAT_PB #omnibus p = 0.06775
 
 ######PERMANOVA DFs######
 #PERMANOVA DF - AITCHISONS
@@ -8890,7 +8889,7 @@ phase_P1_PA_time_BC_bacarc_adonis_df
 #####Keeping only samples that make a "stable" community at the end - PB#######
 sampleIDs_P1_P_stable <- phyloseq.samples.P1_metadata_time_cont_P %>%
   arrange(Date_num_cont) %>%
-  filter(Date_num_cont >= 119 & Date_num_cont <= 136) %>%
+  filter(Date_num_cont >= 119 & Date_num_cont <= 141) %>%
   pull(SampleID)
 
 #Now, make a new phyloseq object . Will call it "PB"
@@ -8899,7 +8898,7 @@ phyloseq.samples.bacteria.P1.PB <- subset_samples(phyloseq.samples.bacteria.P1.P
                                                                 SampleID %in% sampleIDs_P1_P_stable) #Only middle and late third of PB
 phyloseq.samples.bacteria.P1.PB<- subset_taxa(phyloseq.samples.bacteria.P1.PB, 
                                                             taxa_sums(phyloseq.samples.bacteria.P1.PB) > 0)
-phyloseq.samples.bacteria.P1.PB #195171 taxa and 10 samples
+phyloseq.samples.bacteria.P1.PB #199954 taxa and 12 samples
 
 #Metadata for phase PB
 phyloseq.samples.P1_metadata_time_cont_PB <- phyloseq.samples.P1_metadata_time_cont_P%>%
@@ -8921,7 +8920,7 @@ interchangability_bacarc_community_P1_BC_adonis_PB  <- adonis2(phyloseq.samples.
                                                                 phyloseq.samples.P1_metadata_time_cont_PB, 
                                                                 by = "margin",
                                                                 permutations = 9999)
-interchangability_bacarc_community_P1_BC_adonis_PB #Date_num_cont (R2 = 0.13401, p = 0.2861)
+interchangability_bacarc_community_P1_BC_adonis_PB #Date_num_cont (R2 = 0.13019, p = 0.1971)
 
 #Calculate Aithcison distances
 ##Clr transform
@@ -8937,7 +8936,7 @@ interchangability_bacarc_community_P1_aitch_adonis_PB  <- adonis2(phyloseq.sampl
                                                                      Date_num_cont, 
                                                                    phyloseq.samples.P1_metadata_time_cont_PB, by = "margin",
                                                                    permutations = 9999)
-interchangability_bacarc_community_P1_aitch_adonis_PB #Date num association, R2 = 0.12857 , p = 0.0552 
+interchangability_bacarc_community_P1_aitch_adonis_PB #Date num association, R2 = 0.10863 , p = 0.0234 
 
 
 #MIRKAT with BC and Aitchison distances: 
@@ -8964,7 +8963,7 @@ interchangability_bacarc_community_P1_miRKAT_PB <- MiRKAT(
   nperm    = 9999,
   omnibus  = "permutation"
 )
-interchangability_bacarc_community_P1_miRKAT_PB #omnibus p = 0.10795
+interchangability_bacarc_community_P1_miRKAT_PB #omnibus p = 0.04595
 
 ######PERMANOVA DFs######
 #PERMANOVA DF - AITCHISONS
@@ -11033,7 +11032,7 @@ phase_P1_PA_time_BC_nitrifiers_adonis_df
 #####Keeping only samples that make a "stable" community at the end - PB#######
 sampleIDs_P1_P_stable <- phyloseq.samples.P1_metadata_time_cont_P %>%
   arrange(Date_num_cont) %>%
-  filter(Date_num_cont >= 119 & Date_num_cont <= 136) %>%
+  filter(Date_num_cont >= 119 & Date_num_cont <= 141) %>%
   pull(SampleID)
 
 #Now, make a new phyloseq object . Will call it "PB"
@@ -11042,7 +11041,7 @@ phyloseq.samples.nitrifiers_P1.PB <- subset_samples(phyloseq.samples.nitrifiers_
                                                     SampleID %in% sampleIDs_P1_P_stable) #Only middle and late third of PB
 phyloseq.samples.nitrifiers_P1.PB<- subset_taxa(phyloseq.samples.nitrifiers_P1.PB, 
                                                 taxa_sums(phyloseq.samples.nitrifiers_P1.PB) > 0)
-phyloseq.samples.nitrifiers_P1.PB #1596 taxa and 10 samples 
+phyloseq.samples.nitrifiers_P1.PB #1615 taxa and 12 samples 
 
 #Metadata for phase PB
 phyloseq.samples.P1_metadata_time_cont_PB <- phyloseq.samples.P1_metadata_time_cont_P%>%
@@ -11064,7 +11063,7 @@ interchangability_P1_BC_adonis_PB  <- adonis2(phyloseq.samples.nitrifiers_P1.PB.
                                               phyloseq.samples.P1_metadata_time_cont_PB, 
                                               by = "margin",
                                               permutations = 9999)
-interchangability_P1_BC_adonis_PB #Date_num_cont (R2 = 0.09303, p = 0.4306)
+interchangability_P1_BC_adonis_PB #Date_num_cont (R2 = 0.13804, p = 0.2011)
 
 #Calculate Aithcison distances
 ##Clr transform
@@ -11080,7 +11079,7 @@ interchangability_P1_aitch_adonis_PB  <- adonis2(phyloseq.samples.nitrifiers_P1.
                                                    Date_num_cont, 
                                                  phyloseq.samples.P1_metadata_time_cont_PB, by = "margin",
                                                  permutations = 9999)
-interchangability_P1_aitch_adonis_PB #Date num association, R2 = 0.13344, p = 0.0602
+interchangability_P1_aitch_adonis_PB #Date num association, R2 = 0.1306, p = 0.0082
 
 
 #MIRKAT with BC and Aitchison distances: 
@@ -11107,7 +11106,7 @@ interchangability_P1_miRKAT_PB <- MiRKAT(
   nperm    = 9999,
   omnibus  = "permutation"
 )
-interchangability_P1_miRKAT_PB #omnibus p = 0.11435
+interchangability_P1_miRKAT_PB #omnibus p = 0.01635
 
 ######PERMANOVA DFs######
 #PERMANOVA DF - AITCHISONS
@@ -11153,8 +11152,8 @@ phase_P1_PB_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
 phase_P1_PB_time_BC_nitrifiers_adonis_df
 
 
-####SUPPLEMENTARY TABLE 8#####
-stable8 <- bind_rows(
+####SUPPLEMENTARY TABLE 2.1#####
+stable2.1 <- bind_rows(
   phase_H21_L_time_BC_overall_adonis_df, 
   phase_H21_T1_time_BC_overall_adonis_df, 
   phase_H21_E1_time_BC_overall_adonis_df, 
@@ -11259,7 +11258,7 @@ stable8 <- bind_rows(
   phase_P1_PB_time_aitch_nitrifiers_adonis_df, 
   
 )
-stable8
+stable2.1
 
 #BETA DIV#####
 ##BC DISTANCES TO MEAN OF NITRIFYING COMMUNITY AFTER FIRST EXPOSURE TO COPPER########
@@ -12641,6 +12640,7 @@ phyloseq.samples.nitrifiers_H21.E1.E2C.clr.aitch.ord_plot_scrs <- cbind(as.data.
                                                                  Ammonia_level = phyloseq.samples.H21.E1.E2C_metadata$Ammonia_mg_L, 
                                                                  Date_num_phase = phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase, 
                                                                  Date_num_phase_abbrv = phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv)
+
 ##Calculate centroids according to Phase
 phyloseq.samples.nitrifiers_H21.E1.E2C.clr.dates.aitch.cent.phase <- aggregate(cbind(MDS1,MDS2) ~ Date_num_phase_abbrv, 
                                                                         data = phyloseq.samples.nitrifiers_H21.E1.E2C.clr.aitch.ord_plot_scrs, 
@@ -12767,7 +12767,7 @@ phyloseq.samples.bacteria.P1.EA.PB <- subset_samples(phyloseq.samples.bacteria.P
                                                        ))
 phyloseq.samples.bacteria.P1.EA.PB <- prune_taxa(taxa_sums(phyloseq.samples.bacteria.P1.EA.PB) > 0, 
                                                    phyloseq.samples.bacteria.P1.EA.PB)
-phyloseq.samples.bacteria.P1.EA.PB #206026 taxa and 21 samples 
+phyloseq.samples.bacteria.P1.EA.PB #207788 taxa and 23 samples
 
 ####BC DISTANCES######
 #First, normalize counts (Relative abundance)
@@ -12839,7 +12839,7 @@ phase_P1.EA.PB_BC_adonis  <- adonis2(phyloseq.samples.bacteria.P1.EA.PB.ra.bray 
                                        permutations = 9999)
 phase_P1.EA.PB_BC_adonis 
 #                       Df SumOfSqs      R2      F Pr(>F)    
-# Date_num_phase_abbrv  1 0.122057 0.68494 41.306  1e-04 ***
+# Date_num_phase_abbrv  1 0.132581 0.69243 47.277  1e-04 ***
 
 #PERMANOVA DF
 phase_P1.EA.PB_BC_adonis_df <- data.frame(phase_P1.EA.PB_BC_adonis, 
@@ -12874,7 +12874,7 @@ set.seed(98)
 bray.P1.EA.PB.phase.permdisp <- permutest(bray.P1.EA.PB.phase.disp, 
                                             pairwise = F,
                                             permutations = 9999)
-bray.P1.EA.PB.phase.permdisp #p = 0.3151
+bray.P1.EA.PB.phase.permdisp #p = 0.2068
 
 #Make into dataframe
 P1.EA.PB_permdisp_results_table_bray <- data.frame(bray.P1.EA.PB.phase.permdisp$tab, check.names = FALSE) %>%
@@ -12999,8 +12999,8 @@ phase_P1.EA.PB_aitch_adonis  <- adonis2(phyloseq.samples.bacteria.P1.EA.PB.clr.a
                                           by = "margin",
                                           permutations = 9999)
 phase_P1.EA.PB_aitch_adonis 
-# Df SumOfSqs      R2      F Pr(>F)   
-# Date_num_phase_abbrv  1   418201 0.21546 5.218  1e-04 ***
+#                       Df SumOfSqs      R2      F Pr(>F)   
+# Date_num_phase_abbrv  1   455876 0.20961 5.5691  1e-04  ***
  
 
 #PERMANOVA DF
@@ -13036,7 +13036,7 @@ set.seed(98)
 aitch.P1.EA.PB.phase.permdisp <- permutest(aitch.P1.EA.PB.phase.disp, 
                                              pairwise = F,
                                              permutations = 9999)
-aitch.P1.EA.PB.phase.permdisp
+aitch.P1.EA.PB.phase.permdisp #0.0045
 
 
 #Make into dataframe
@@ -13108,7 +13108,7 @@ phyloseq.samples.nitrifiers_P1.EA.PB <- subset_samples(phyloseq.samples.nitrifie
                                                          ))
 phyloseq.samples.nitrifiers_P1.EA.PB <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1.EA.PB) > 0, 
                                                      phyloseq.samples.nitrifiers_P1.EA.PB)
-phyloseq.samples.nitrifiers_P1.EA.PB #1653 taxa and 21 samples 
+phyloseq.samples.nitrifiers_P1.EA.PB #1658 taxa and 23 samples 
 
 ####BC DISTANCES######
 #First, normalize counts (Relative abundance)
@@ -13183,8 +13183,8 @@ phase_P1.EA.PB_nitrifiers_BC_adonis  <- adonis2(phyloseq.samples.nitrifiers_P1.E
                                                   permutations = 9999)
 phase_P1.EA.PB_nitrifiers_BC_adonis 
 
-# Df SumOfSqs      R2      F Pr(>F)    
-# Date_num_phase_abbrv  1  1.88179 0.93478 272.33  1e-04 ***
+#                        Df SumOfSqs      R2      F Pr(>F)    
+# Date_num_phase_abbrv   1  2.0429 0.93801 317.77  1e-04 ***
 
 #PERMANOVA DF
 phase_P1.EA.PB_nitrifiers_BC_adonis_df <- data.frame(phase_P1.EA.PB_nitrifiers_BC_adonis, 
@@ -13219,7 +13219,7 @@ set.seed(98)
 bray.P1.EA.PB.phase.nitrifiers.permdisp <- permutest(bray.P1.EA.PB.phase.nitrifiers.disp, 
                                                        pairwise = F,
                                                        permutations = 9999)
-bray.P1.EA.PB.phase.nitrifiers.permdisp 
+bray.P1.EA.PB.phase.nitrifiers.permdisp #p 1e-04
 
 #Make into dataframe
 P1.EA.PB_nitrifiers_permdisp_results_table_bray <- data.frame(bray.P1.EA.PB.phase.nitrifiers.permdisp$tab, 
@@ -13300,7 +13300,7 @@ phyloseq.samples.nitrifiers_P1.EA.PB.clr.aitch.ord <- metaMDS(phyloseq.samples.n
                                                                 autotransform = F)
 phyloseq.samples.nitrifiers_P1.EA.PB.clr.aitch.ord.stress <- phyloseq.samples.nitrifiers_P1.EA.PB.clr.aitch.ord$stress
 
-#For metadata, will use the imputed values (ph, Copper, Salinity, Temperature)
+#For metadata
 phyloseq.samples.P1.EA.PB_metadata 
 
 #####Centroids by Phase#####
@@ -13344,7 +13344,7 @@ phase_P1.EA.PB_nitrifiers_aitch_adonis  <- adonis2(phyloseq.samples.nitrifiers_P
                                                      permutations = 9999)
 phase_P1.EA.PB_nitrifiers_aitch_adonis 
 #                       Df SumOfSqs      R2      F Pr(>F)    
-# Date_num_phase_abbrv  1   5495.2 0.31951 8.9209  1e-04 ***   
+# Date_num_phase_abbrv  1   5870.3 0.30736 9.3187  1e-04 ***   
 
 #PERMANOVA DF
 phase_P1.EA.PB_nitrifiers_aitch_adonis_df <- data.frame(phase_P1.EA.PB_nitrifiers_aitch_adonis, 
@@ -15680,16 +15680,13 @@ phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv <-
   factor(phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv, levels = c("E2C", "PB"))
 set.seed(98)
 phase_P1_H21_nitrifiers_BC_adonis  <- adonis2(phyloseq.samples.nitrifiers_H21_P1.ra_phase_reference_taxa.bray ~ 
-                                                Date_num_phase_abbrv + pH_spu_imp + Temperature_F_imp + Salinity_ppt_imp, 
+                                                Date_num_phase_abbrv, 
                                               phyloseq.samples_metadata_E2C_PB, 
                                               by = "margin",
                                               permutations = 9999)
 phase_P1_H21_nitrifiers_BC_adonis 
-#                     Df  SumOfSqs      R2      F Pr(>F)  
-# Date_num_phase_abbrv  1 0.0020359 0.10029 2.4801 0.0876 .
-# pH_spu_imp            1 0.0006195 0.03052 0.7546 0.5006  
-# Temperature_F_imp     1 0.0008455 0.04165 1.0300 0.3688  
-# Salinity_ppt_imp      1 0.0006405 0.03155 0.7803 0.4961  
+# Df  SumOfSqs      R2      F Pr(>F)    
+# Date_num_phase_abbrv  1 0.0090229 0.37385 9.5531  3e-04 *** 
 
 #PBERMANOVA DF
 phase_P1_H21_nitrifiers_BC_adonis_df <- data.frame(phase_P1_H21_nitrifiers_BC_adonis, 
@@ -15722,7 +15719,7 @@ bray.P1_H21.phase.nitrifiers.disp
 set.seed(98)
 bray.P1_H21.phase.nitrifiers.permdisp <- permutest(bray.P1_H21.phase.nitrifiers.disp, 
                                                    permutations = 9999)
-bray.P1_H21.phase.nitrifiers.permdisp #NS. p = 0.7675
+bray.P1_H21.phase.nitrifiers.permdisp #NS. p = 0.8534
 
 # Extract R2 and p-values (for phase effect)
 R2_adonis_P1_H21_phase_BC.nitrifiers <- phase_P1_H21_nitrifiers_BC_adonis$R2[1] 
@@ -15801,7 +15798,7 @@ phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa <- subset_samples(phyloseq.samp
                                                                    SampleID %in% sampleIDs_P1_P_stable)
 # phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa) > 0,
 #                                                              phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa)
-phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa #1685 taxa and 10 samples (Keeping all taxa)
+phyloseq.samples.nitrifiers_P1.clr_phase_PB_taxa #1685 taxa and 12 samples (Keeping all taxa)
 
 #Join into one phyloseq object
 phyloseq.samples.nitrifiers_H21_P1.clr_phase_reference_taxa <- 
@@ -15832,7 +15829,7 @@ phyloseq.samples_metadata_E2C_PB <- phyloseq.samples_metadata %>%
   mutate(Date_num_phase_abbrv = 
            case_when(Date_num_phase_abbrv == "P" ~ "PB",
                      Date_num_phase_abbrv == "E2" ~ "E2C"))
-nrow(phyloseq.samples_metadata_E2C_PB) #16 samples (6 E2C, 10 PB)
+nrow(phyloseq.samples_metadata_E2C_PB) #18 samples (6 E2C, 12 PB)
 
 #####Centroids by Phase#####
 #Simple ordination plot
@@ -15875,17 +15872,13 @@ phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv <-
   factor(phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv, levels = c("E2C", "PB"))
 set.seed(98)
 phase_P1_H21_nitrifiers_aitch_adonis  <- adonis2(phyloseq.samples.nitrifiers_H21_P1.clr_phase_reference_taxa_aitch ~ 
-                                                   Date_num_phase_abbrv + pH_spu_imp + Temperature_F_imp + Salinity_ppt_imp, 
+                                                   Date_num_phase_abbrv, 
                                                  phyloseq.samples_metadata_E2C_PB, 
                                                  by = "margin",
                                                  permutations = 9999)
 phase_P1_H21_nitrifiers_aitch_adonis 
-# Df SumOfSqs      R2      F Pr(>F)   
-# Date_num_phase_abbrv  1   1848.6 0.13851 2.9127 0.0083 **
-# pH_spu_imp            1    619.9 0.04645 0.9768 0.3599   
-# Temperature_F_imp     1    644.8 0.04831 1.0159 0.3408   
-# Salinity_ppt_imp      1    569.1 0.04264 0.8967 0.4763   
-# Residual             11   6981.4 0.52308                    
+# Df SumOfSqs     R2      F Pr(>F)    
+# Date_num_phase_abbrv  1   4811.4 0.3168 7.4193  2e-04 ***                  
 
 #PBERMANOVA DF
 phase_P1_H21_nitrifiers_aitch_adonis_df <- data.frame(phase_P1_H21_nitrifiers_aitch_adonis, 
@@ -15918,7 +15911,7 @@ aitch.P1_H21.phase.nitrifiers.disp
 set.seed(98)
 aitch.P1_H21.phase.nitrifiers.permdisp <- permutest(aitch.P1_H21.phase.nitrifiers.disp, 
                                                     permutations = 9999)
-aitch.P1_H21.phase.nitrifiers.permdisp #p = 0.8271
+aitch.P1_H21.phase.nitrifiers.permdisp #p = 0.1478
 
 # Extract R2 and p-values (for phase effect)
 R2_adonis_P1_H21_phase_aitch.nitrifiers <- phase_P1_H21_nitrifiers_aitch_adonis$R2[1] 
@@ -16641,7 +16634,7 @@ phyloseq.samples.nitrifiers_P1.EA.PB <- subset_samples(phyloseq.samples.nitrifie
                                                        ))
 phyloseq.samples.nitrifiers_P1.EA.PB <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1.EA.PB) > 0, 
                                                    phyloseq.samples.nitrifiers_P1.EA.PB)
-phyloseq.samples.nitrifiers_P1.EA.PB #1653 taxa and 21 samples 
+phyloseq.samples.nitrifiers_P1.EA.PB #1658 taxa and 23 samples 
 phyloseq.samples.nitrifiers_P1.EA.PB #Only EA and PB samples from established system (raw counts)
 ancombc2_established_EA_P_nitrifiers_otu_table <- data.frame(otu_table(phyloseq.samples.nitrifiers_P1.EA.PB))
 nrow(ancombc2_established_EA_P_nitrifiers_otu_table) #1653 taxa
@@ -16757,7 +16750,7 @@ phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB <-
 phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB <- 
   prune_taxa(taxa_sums(phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB) > 0, 
              phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB)
-phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB #1653 taxa and 21 samples
+phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB #1658 taxa and 23 samples
 
 #For otu table:
 data_maaslin_P1 <- data.frame(t(phyloseq_with_unclassifieds_otu.samples.species.ra.nitrifiers_P1_EA_PB@otu_table))
@@ -20044,11 +20037,11 @@ RA_resistome_effluxpumps_and_metals_groups_plot_datenum <-
         axis.ticks.y = element_line(colour = "black", linewidth = 0.5))
 RA_resistome_effluxpumps_and_metals_groups_plot_datenum
 
-#####SUPPLEMENTARY TABLE 5 #####
+#####SUPPLEMENTARY TABLE 6 #####
 phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt <- psmelt(
   phyloseq_ARG.samples.group.ra.effluxpumps_and_metals
 )
-stable5 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
+stable6 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
   group_by(System, Date_num_phase_abbrv, Type, Class, Mechanism, Group) %>%
   summarise(
@@ -20070,9 +20063,9 @@ stable5 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
   select(System, Phase, Type, Class, Mechanism, Group,
          `Mean Relative Abundance (%) ± SD`,
          `Min - Max Relative Abundance (%)`)
-stable5
-write_xlsx(stable5, 
-           "SupplementaryTable5.xlsx")
+stable6
+write_xlsx(stable6, 
+           "SupplementaryTable6.xlsx")
 
 ###RA PLOT GROUP LEVEL COPPER ####
 phyloseq_ARG.samples.group.ra #1472 taxa and 206 samples
@@ -20378,6 +20371,48 @@ interchangability_ARG_community_H21_miRKAT_L <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_L #omnibus p = 0.79765
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_L_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_L, 
+                                                       check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "L", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_L_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_L_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_L, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "L", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_L_time_BC_ARG_adonis_df
 
 ###Phase T1 - Naive system#######
 phyloseq_ARG.samples.group.H21 #1457 taxa and 87 samples
@@ -20450,6 +20485,49 @@ interchangability_ARG_community_H21_miRKAT_T1 <- MiRKAT(
   omnibus  = "permutation"
 )
 interchangability_ARG_community_H21_miRKAT_T1 #omnibus p = 0.0893
+
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_T1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_T1, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T1_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_T1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_T1, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T1_time_BC_ARG_adonis_df
 
 
 ###Phase E1 - Naive system#######
@@ -20524,6 +20602,49 @@ interchangability_ARG_community_H21_miRKAT_E1 <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_E1 #omnibus p = 0.8043
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_E1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_E1, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E1_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_E1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E1, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E1_time_BC_ARG_adonis_df
+
 ###Phase T2 - Naive system#######
 phyloseq_ARG.samples.group.H21 #1457 taxa and 87 samples 
 phyloseq_ARG.samples.group.H21.T2 <- subset_samples(phyloseq_ARG.samples.group.H21, 
@@ -20595,6 +20716,50 @@ interchangability_ARG_community_H21_miRKAT_T2 <- MiRKAT(
   omnibus  = "permutation"
 )
 interchangability_ARG_community_H21_miRKAT_T2 #omnibus p = 0.6053
+
+
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_T2_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_T2, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T2", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T2_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_T2_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_T2, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T2", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T2_time_BC_ARG_adonis_df
 
 ###Phase T3 - Naive system#######
 phyloseq_ARG.samples.group.H21 #1457 taxa and 87 samples
@@ -20668,6 +20833,49 @@ interchangability_ARG_community_H21_miRKAT_T3 <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_T3 #omnibus p = 0.41025
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_T3_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_T3, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T3", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T3_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_T3_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_T3, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "T3", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_T3_time_BC_ARG_adonis_df
+
 ###Phase E2 - Naive system#######
 phyloseq_ARG.samples.group.H21 #1457 taxa and 87 samples 
 phyloseq_ARG.samples.group.H21.E2 <- subset_samples(phyloseq_ARG.samples.group.H21, 
@@ -20739,6 +20947,49 @@ interchangability_ARG_community_H21_miRKAT_E2 <- MiRKAT(
   omnibus  = "permutation"
 )
 interchangability_ARG_community_H21_miRKAT_E2 #omnibus p = 0.67695
+
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_E2_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_E2, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_E2_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E2, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2_time_BC_ARG_adonis_df
 
 ####Since Phase E2 changes over time in the microbiome (even though not so much in the resistome), still separating it into smaller phases (E2A) - Naive system#######
 #####E2A - start######
@@ -20825,6 +21076,49 @@ interchangability_ARG_community_H21_miRKAT_E2A <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_E2A #omnibus p = 0.713
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_E2A_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_E2A, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2A", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2A_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_E2A_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E2A, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2A", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2A_time_BC_ARG_adonis_df
+
 #####E2B - middle######
 #Which date numbers are part of that phase? 
 phyloseq.samples.H21_metadata_time_cont_E2 %>%
@@ -20910,6 +21204,50 @@ interchangability_ARG_community_H21_miRKAT_E2B <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_E2B #omnibus p = 0.7024
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_E2B_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_E2B, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2B", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2B_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_E2B_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E2B, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2B", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2B_time_BC_ARG_adonis_df
+
+
 #####E2C - late######
 #Which date numbers are part of that phase? 
 phyloseq.samples.H21_metadata_time_cont_E2 %>%
@@ -20994,6 +21332,49 @@ interchangability_ARG_community_H21_miRKAT_E2C <- MiRKAT(
 )
 interchangability_ARG_community_H21_miRKAT_E2C #omnibus p = 0.2849
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_H21_E2C_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_aitch_adonis_E2C, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2C", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2C_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_H21_E2C_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E2C, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Naive", 
+    Phase = "E2C", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_H21_E2C_time_BC_ARG_adonis_df
+
 ###Phase L - Established system#######
 #Only established system
 phyloseq_ARG.samples.group.P1 <- subset_samples(phyloseq_ARG.samples.group, 
@@ -21073,6 +21454,48 @@ interchangability_ARG_community_P1_miRKAT_L <- MiRKAT(
 )
 interchangability_ARG_community_P1_miRKAT_L #omnibus p = 0.212
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_L_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_L, 
+                                                    check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "L", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_L_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_L_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_L, 
+                                                 check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "L", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_L_time_BC_ARG_adonis_df
 
 ###Phase T1 - Established system#######
 phyloseq_ARG.samples.group.P1 #1395 taxa and 117 samples
@@ -21147,6 +21570,49 @@ interchangability_ARG_community_P1_miRKAT_T1 <- MiRKAT(
 interchangability_ARG_community_P1_miRKAT_T1 #omnibus p = 0.4926
 
 
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_T1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_T1, 
+                                                  check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "T1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_T1_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_T1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_T1, 
+                                               check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "T1", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_T1_time_BC_ARG_adonis_df
+
 ###Phase E - Established system#######
 phyloseq_ARG.samples.group.P1 #1395 taxa and 117 samples 
 phyloseq_ARG.samples.group.P1.E <- subset_samples(phyloseq_ARG.samples.group.P1, 
@@ -21218,6 +21684,49 @@ interchangability_ARG_community_P1_miRKAT_E <- MiRKAT(
   omnibus  = "permutation"
 )
 interchangability_ARG_community_P1_miRKAT_E #omnibus p = 0.21805
+
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_E_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_E, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "E", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_E_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_E_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_E, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "E", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_E_time_BC_ARG_adonis_df
 
 ####Since Phase E changes over time (in the microbiome composition), separating it into smaller phases - Established system#######
 #Which date numbers are part of that phase? 
@@ -21302,6 +21811,49 @@ interchangability_ARG_community_P1_miRKAT_EA <- MiRKAT(
 )
 interchangability_ARG_community_P1_miRKAT_EA #omnibus p = 0.71955
 
+######PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_EA_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_EA, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EA", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EA_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_EA_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_EA, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EA", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EA_time_BC_ARG_adonis_df
+
 
 #####Keeping only the "middle" as phase "Eb" #####
 sampleIDs_P1_EB <- phyloseq.samples.P1_metadata_time_cont_E %>%
@@ -21382,6 +21934,49 @@ interchangability_ARG_community_P1_miRKAT_EB <- MiRKAT(
 interchangability_ARG_community_P1_miRKAT_EB #omnibus p = 0.03485
 
 
+######PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_EB_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_EB, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EB", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EB_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_EB_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_EB, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EB", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EB_time_BC_ARG_adonis_df
+
 #####Keeping only the "late" as phase "Ec"#####
 sampleIDs_P1_EC <- phyloseq.samples.P1_metadata_time_cont_E %>%
   filter(Date_num_cont >= 95 & Date_num_cont <= 104) %>%
@@ -21460,6 +22055,49 @@ interchangability_ARG_community_P1_miRKAT_EC <- MiRKAT(
 )
 interchangability_ARG_community_P1_miRKAT_EC #omnibus p = 0.40365
 
+######PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_EC_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_EC, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EC", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EC_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_EC_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_EC, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "EC", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_EC_time_BC_ARG_adonis_df
+
 
 ###Phase P - Established system#######
 phyloseq_ARG.samples.group.P1 #1395 taxa and 117 samples 
@@ -21532,6 +22170,49 @@ interchangability_ARG_community_P1_miRKAT_P <- MiRKAT(
   omnibus  = "permutation"
 )
 interchangability_ARG_community_P1_miRKAT_P #omnibus p = 0.7875
+
+####PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_P_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_P, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "P", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_P_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_P_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_P, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "P", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_P_time_BC_ARG_adonis_df
 
 ####Since Phase P changes over time, separating it into smaller phases - Established system#######
 #Which date numbers are part of that phase? 
@@ -21617,11 +22298,53 @@ interchangability_ARG_community_P1_miRKAT_PA <- MiRKAT(
 )
 interchangability_ARG_community_P1_miRKAT_PA #omnibus p = 0.00135
 
+######PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_PA_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_PA, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "PA", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_PA_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_PA_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_PA, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "PA", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_PA_time_BC_ARG_adonis_df
 
 #####Keeping only samples that make a "stable" community at the end - PB#######
 sampleIDs_P1_P_stable <- phyloseq.samples.P1_metadata_time_cont_P %>%
   arrange(Date_num_cont) %>%
-  filter(Date_num_cont >= 119 & Date_num_cont <= 136) %>%
+  filter(Date_num_cont >= 119 & Date_num_cont <= 141) %>%
   pull(SampleID)
 
 #Now, make a new phyloseq object . Will call it "PB"
@@ -21697,6 +22420,93 @@ interchangability_ARG_community_P1_miRKAT_PB <- MiRKAT(
 )
 interchangability_ARG_community_P1_miRKAT_PB #omnibus p = 0.06445
 
+######PERMANOVA DFs######
+#PERMANOVA DF - AITCHISONS
+phase_P1_PB_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_aitch_adonis_PB, 
+                                                   check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Aitchison")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "PB", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_PB_time_aitch_ARG_adonis_df
+
+#PERMANOVA DF - BC
+phase_P1_PB_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P1_BC_adonis_PB, 
+                                                check.names = F)%>%
+  rownames_to_column(var = "Fixed Effect")%>%
+  filter(!`Fixed Effect` %in% c("Residual", "Total"))%>%
+  mutate(Predictor = case_when(
+    `Fixed Effect` == "Date_num_cont" ~ "Day (continuous)"
+  ), 
+  Distance = "Bray-Curtis")%>%
+  mutate( 
+    System = "Established", 
+    Phase = "PB", 
+    Community = "ARGs (resistome)",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2)
+  )%>%
+  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+phase_P1_PB_time_BC_ARG_adonis_df
+
+####SUPPLEMENTARY TABLE 2.2#####
+stable2.2 <- bind_rows(
+  phase_H21_L_time_BC_ARG_adonis_df, 
+  phase_H21_T1_time_BC_ARG_adonis_df, 
+  phase_H21_E1_time_BC_ARG_adonis_df, 
+  phase_H21_T2_time_BC_ARG_adonis_df, 
+  phase_H21_T3_time_BC_ARG_adonis_df, 
+  phase_H21_E2_time_BC_ARG_adonis_df, 
+  phase_H21_E2A_time_BC_ARG_adonis_df,
+  phase_H21_E2B_time_BC_ARG_adonis_df,
+  phase_H21_E2C_time_BC_ARG_adonis_df,
+  phase_P1_L_time_BC_ARG_adonis_df, 
+  phase_P1_T1_time_BC_ARG_adonis_df, 
+  phase_P1_E_time_BC_ARG_adonis_df, 
+  phase_P1_EA_time_BC_ARG_adonis_df, 
+  phase_P1_EB_time_BC_ARG_adonis_df, 
+  phase_P1_P_time_BC_ARG_adonis_df, 
+  phase_P1_PA_time_BC_ARG_adonis_df,
+  phase_P1_PB_time_BC_ARG_adonis_df,
+  phase_H21_L_time_aitch_ARG_adonis_df, 
+  phase_H21_T1_time_aitch_ARG_adonis_df, 
+  phase_H21_E1_time_aitch_ARG_adonis_df, 
+  phase_H21_T2_time_aitch_ARG_adonis_df, 
+  phase_H21_T3_time_aitch_ARG_adonis_df, 
+  phase_H21_E2_time_aitch_ARG_adonis_df, 
+  phase_H21_E2A_time_aitch_ARG_adonis_df,
+  phase_H21_E2B_time_aitch_ARG_adonis_df,
+  phase_H21_E2C_time_aitch_ARG_adonis_df,
+  phase_P1_L_time_aitch_ARG_adonis_df, 
+  phase_P1_T1_time_aitch_ARG_adonis_df, 
+  phase_P1_E_time_aitch_ARG_adonis_df, 
+  phase_P1_EA_time_aitch_ARG_adonis_df, 
+  phase_P1_EB_time_aitch_ARG_adonis_df, 
+  phase_P1_P_time_aitch_ARG_adonis_df, 
+  phase_P1_PA_time_aitch_ARG_adonis_df,
+  phase_P1_PB_time_aitch_ARG_adonis_df
+)
+stable2.2
+
+####SUPPLEMENTARY TABLE 2#####
+stable2 <- bind_rows(stable2.1, 
+                     stable2.2)
+
+write_xlsx(stable2, "SupplementaryTable2.xlsx")
 
 #DIFFERENTIAL ABUNDANCE - RESISTOME GROUPS - COMPARISONS OF ONLY "STABLE" PHASES #######
 ##NAIVE SYSTEM - E2C VS E1####
@@ -22184,20 +22994,20 @@ phyloseq_ARG.samples.group_P1_EA_PB <- subset_samples(phyloseq_ARG.samples.group
                                                                         sampleIDs_P1_EA))
 phyloseq_ARG.samples.group_P1_EA_PB <- prune_taxa(taxa_sums(phyloseq_ARG.samples.group_P1_EA_PB) > 0, 
                                                     phyloseq_ARG.samples.group_P1_EA_PB)
-phyloseq_ARG.samples.group_P1_EA_PB #Only EA and PB samples from naive system (raw counts) - 1068 taxa and 21 samples
+phyloseq_ARG.samples.group_P1_EA_PB #Only EA and PB samples from naive system (raw counts) - 1097 taxa and 23 samples
 
 #Subsetting only metal resistance and efflux pumps (raw counts - group level)
 phyloseq_ARG.samples.group_P1_EA_PB.effluxpumps_and_metals <- subset_taxa(
   phyloseq_ARG.samples.group_P1_EA_PB,
   Group %in% efflux_pumps_ARG_mechanisms |
     Class %in% metals_ARG_classes_all)
-phyloseq_ARG.samples.group_P1_EA_PB.effluxpumps_and_metals #245 taxa and 21 samples
+phyloseq_ARG.samples.group_P1_EA_PB.effluxpumps_and_metals #249 taxa and 23 samples
 
 ###ANCOMBC2####
 #OTU table for ANCOMBC2
 ancombc2_P1_EA_PB_effluxpumps_and_metals_otu_table <- data.frame(otu_table(phyloseq_ARG.samples.group_P1_EA_PB.effluxpumps_and_metals),
                                                                    check.names = F)
-nrow(ancombc2_P1_EA_PB_effluxpumps_and_metals_otu_table) #245 taxa
+nrow(ancombc2_P1_EA_PB_effluxpumps_and_metals_otu_table) #249 taxa
 
 ##Reorder the Date_num_phase_abbrv as factor, in naive system PB as reference
 ancombc2_ARG_P1_EA_PB_metadata$Date_num_phase_abbrv <- 
@@ -22283,7 +23093,7 @@ ancom_P1_EA_PB_phase_effluxpumps_and_metals <- ancom_P1_EA_PB_phase_effluxpumps_
   filter(DA == "q ≤ 0.05")%>%
   left_join(taxonomy.P1_ARG_groups, by = c("taxon" = 'ARG'))%>%
   select(Group, group, coef, stderr, pval, qval, lower.ci, upper.ci, plot, test, direction, DA)##Only need these columns
-length(unique(ancom_P1_EA_PB_phase_effluxpumps_and_metals$Group)) #8 taxa
+length(unique(ancom_P1_EA_PB_phase_effluxpumps_and_metals$Group)) #5 taxa
 
 #How many DA metal or efflux pump groups  per comparison? 
 ancom_P1_EA_PB_phase_effluxpumps_and_metals %>%
@@ -22291,7 +23101,7 @@ ancom_P1_EA_PB_phase_effluxpumps_and_metals %>%
   group_by(group) %>%
   summarise(n_DA_effluxpumps_and_metals = n())
 # group             n_DA_effluxpumps_and_metals
-#  PB vs EA                           8
+#  PB vs EA                           5
 
 ###MaAsLin3#######
 #ARG table (RA) 
@@ -22313,7 +23123,7 @@ phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB <- subset_samples(
 phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB <- 
   prune_taxa(taxa_sums(phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB) > 0, 
              phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB)
-phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB #Only EA and PB samples from naive system (raw counts) - 245 taxa and 21 samples
+phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB #Only EA and PB samples from naive system (raw counts) - 249 taxa and 23 samples
 
 #For otu table:
 data_maaslin_P1_EA_PB_ARG_metals_effluxpumps <- data.frame(t(phyloseq_ARG.samples.group.ra.effluxpumps_and_metals_P1_EA_PB@otu_table), 
@@ -22354,7 +23164,7 @@ abundance_results_maaslin_P1_EA_PB_ARG_metal_effluxpumps <-
 #Abundance results 
 maaslin_P1_EA_PB_ARG_metal_effluxpumps_abundance_results_signif <- maaslin_P1_EA_PB_effluxpumps_and_metals$fit_data_abundance$results %>%
   filter(qval_individual < 0.05)
-maaslin_P1_EA_PB_ARG_metal_effluxpumps_abundance_results_signif #5 significant abundance model result
+maaslin_P1_EA_PB_ARG_metal_effluxpumps_abundance_results_signif #4 significant abundance model result
 
 #Prevalence results
 maaslin_P1_EA_PB_ARG_metal_effluxpumps_prevalence_results_signif <- maaslin_P1_EA_PB_effluxpumps_and_metals$fit_data_prevalence$results %>%
@@ -22367,7 +23177,7 @@ maaslin_P1_EA_PB_effluxpumps_and_metals_results <- maaslin_P1_EA_PB_effluxpumps_
          upper.ci = coef + 1.96*stderr)%>%
   filter(!grepl("imp", name)) #not including temperature, salinity, pH results, only Date_num_phase
 maaslin_P1_EA_PB_effluxpumps_and_metals_results
-length(unique(maaslin_P1_EA_PB_effluxpumps_and_metals_results$feature)) #187 taxa
+length(unique(maaslin_P1_EA_PB_effluxpumps_and_metals_results$feature)) #193 taxa
 
 ##Taxonomy of P1 ARGs 
 input_taxonomy.P1_ARG_groups <- data.frame(phyloseq_ARG.samples.group.P1@tax_table) %>%
@@ -22467,7 +23277,7 @@ DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA           5
+# PB vs EA           4
 
 ###PLOTTING DA - METAL AND EFFLUX PUMP ARG GROUPS#####
 ####Only PB vs EA ########
