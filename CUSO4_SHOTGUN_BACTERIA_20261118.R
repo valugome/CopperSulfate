@@ -593,8 +593,7 @@ write_xlsx(stable4,
 #Trimmed reads
 cuso4_trimmed_read_counts <- read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Read_counts/Trimmed/CuSO4_clean_trimmed_read_counts.csv')
 cuso4_trimmed_read_counts <- cuso4_trimmed_read_counts %>%
-  select(SampleID, Num_Reads_Forward_Trimmed_Paired)%>%
-  rename(Total_Counts_Paired_End_Trimmomatic_Output = Num_Reads_Forward_Trimmed_Paired)
+  select(SampleID, Num_Reads_Forward_Trimmed_Paired)
 
 #Sample sums from the phyloseq object
 sample_sums_ntcore_gtdb_kraken_classified <- data.frame(
@@ -610,9 +609,9 @@ kraken_ntcore_gtdb_kraken_unclassified <- merge(
   by = 'SampleID')%>%
   mutate(
     Total_Unclassified_Kraken_Counts = 
-      Total_Counts_Paired_End_Trimmomatic_Output - ntcore_GTDB_classified_counts, 
+      Num_Reads_Forward_Trimmed_Paired - ntcore_GTDB_classified_counts, 
     Percent_Reads_Unclassified_Kraken = 
-      Total_Unclassified_Kraken_Counts/Total_Counts_Paired_End_Trimmomatic_Output *100
+      Total_Unclassified_Kraken_Counts/Num_Reads_Forward_Trimmed_Paired *100
   )
 
 #Make an 'Unclassifieds' OTU table 
@@ -664,7 +663,7 @@ phyloseq_with_unclassifieds_otu <- phyloseq(
 #Now, all counts should add up to the initial trimmed read counts 
 sample_sums(phyloseq_with_unclassifieds_otu)
 kraken_ntcore_gtdb_kraken_unclassified%>%
-  dplyr::select(SampleID, Total_Counts_Paired_End_Trimmomatic_Output) #OK!
+  dplyr::select(SampleID, Num_Reads_Forward_Trimmed_Paired) #OK!
 
 
 #SAMPLES ONLY######
@@ -874,9 +873,6 @@ sequencing_depth_P1andH21_overtime<-  ggplot(cuso4_raw_read_counts_samples_metad
 sequencing_depth_P1andH21_overtime
 
 ##COMPARING TRIMMED READS#######
-cuso4_trimmed_read_counts <- read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Read_counts/Trimmed/CuSO4_clean_trimmed_read_counts.csv')
-str(cuso4_trimmed_read_counts)
-
 ##Trimmed read percentages
 cuso4_trimmed_read_percentages <- cuso4_raw_read_counts %>%
   dplyr::left_join(metadata, by = "SampleID") %>%
@@ -1015,7 +1011,7 @@ kraken_ntcore_gtdb_kraken_unclassified
 ###Mock communities#########
 kraken_unclassified_reads_pos_control <- kraken_ntcore_gtdb_kraken_unclassified %>%
   mutate(Percent_Reads_Classified_Kraken = 
-           (ntcore_GTDB_classified_counts/Total_Counts_Paired_End_Trimmomatic_Output) *100)%>%
+           (ntcore_GTDB_classified_counts/Num_Reads_Forward_Trimmed_Paired) *100)%>%
   filter(grepl("Zymo", SampleID))
 nrow(kraken_unclassified_reads_pos_control) #Ok, 3 mock communities
 kraken_unclassified_reads_pos_control$Percent_Reads_Classified_Kraken
@@ -1024,7 +1020,7 @@ kraken_unclassified_reads_pos_control$Percent_Reads_Classified_Kraken
 ###Samples########
 kraken_unclassified_reads_samples_metadata <- kraken_ntcore_gtdb_kraken_unclassified %>%
   mutate(Percent_Reads_Classified_Kraken = 
-           (ntcore_GTDB_classified_counts/Total_Counts_Paired_End_Trimmomatic_Output) *100)%>%
+           (ntcore_GTDB_classified_counts/Num_Reads_Forward_Trimmed_Paired) *100)%>%
   merge(metadata, by = 'SampleID')%>%
   filter(SampleID %in% sampleIDs_phyloseq.samples)
 nrow(kraken_unclassified_reads_samples_metadata) #204 samples
