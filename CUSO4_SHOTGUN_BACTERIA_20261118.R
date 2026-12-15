@@ -55,8 +55,7 @@ cran_pkgs = c(
   "MiRKAT",
   "ggtext", "ggnewscale", "rstatix", "ggrepel", "ggh4x", "svglite",
   "writexl", "paletteer", "lme4", "lmerTest", "car", "emmeans", 'rmcorr','ppcor',
-  "Polychrome", "colorspace", "devtools", "remotes", 'pals', 'gratia', 'purrr', 
-  'mgcv', 'changepoint', 'RColorBrewer', 'patchwork'
+  "Polychrome", "colorspace", "devtools", "remotes", 'pals', 'RColorBrewer', 'patchwork'
 )
 #BioConductor
 bioc_pkgs = c(
@@ -455,22 +454,26 @@ phyloseq.controls.zymo.ra.melt <- psmelt(phyloseq.controls.zymo.ra)
 
 #What are the top species?
 top_species_zymo <- phyloseq.controls.zymo.ra.melt %>%
-  group_by(Species) %>%
+  group_by(Order, Family, Genus, Species) %>%
   summarise(
     mean_ra = mean(Abundance, na.rm = TRUE),
     sd_ra   = sd(Abundance,   na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  #Rank by abundance, not alphabetically
-  arrange(desc(mean_ra)) %>%
+  # Pick the top 40 by abundance FIRST
+  slice_max(mean_ra, n = 40, with_ties = FALSE) %>%
+  # Then sort those by taxonomy, with abundance ranking within each genus
+  arrange(Order, Family, Genus, desc(mean_ra)) %>%
   mutate(
     `Mean Relative Abundance (%) ± SD` = paste0(
       round(mean_ra, 2),
       " ± ",
-      round(sd_ra, 3)))%>%
-  head(n = 40)%>%
-  dplyr::select(Species,`Mean Relative Abundance (%) ± SD`)
-top_species_zymo 
+      round(sd_ra, 3)
+    )
+  ) %>%
+  dplyr::select(Species, `Mean Relative Abundance (%) ± SD`) %>%
+  rename(`Species-level Classification` = Species)
+top_species_zymo
 
 #Plot - SPECIES 
 phyloseq.controls.zymo.ra.species.filt <- merge_low_abundance_grouped_ra(phyloseq.controls.zymo.ra, 
@@ -710,6 +713,66 @@ phyloseq_with_unclassifieds_otu.samples_P1 <- prune_taxa(taxa_sums(phyloseq_with
                                                          phyloseq_with_unclassifieds_otu.samples_P1)
 phyloseq_with_unclassifieds_otu.samples_P1 #264,694 taxa and 117 samples
 range(phyloseq_with_unclassifieds_otu.samples_P1@sam_data$Collection_Date)#OK, "2023-11-14" through "2024-04-02"
+
+##COMPARING DNA Yields#######
+cuso4_dna_yields <- read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/SG_library_prep/DNAYields_Extractions.csv')
+str(cuso4_dna_yields)
+
+#Keeping just those samples that I'm analyzing in phyloseq.samples (dropped P1_0308, H21_0109, and H21_0120 because of very low counts)
+sampleIDs_phyloseq.samples <- phyloseq.samples@sam_data$SampleID 
+length(sampleIDs_phyloseq.samples) #204 samples
+
+#Filtering just phyloseq.samples SampleIDs, adding metadata
+cuso4_dna_yields_samples_metadata <- cuso4_dna_yields %>%
+  filter(SampleID %in% sampleIDs_phyloseq.samples)%>%
+  dplyr::left_join(metadata, by = "SampleID")
+nrow(cuso4_dna_yields_samples_metadata) #Ok, 203 samples
+
+###Established and Naive Systems Over Time####
+dna_yields_P1andH21_overtime<-  ggplot(cuso4_dna_yields_samples_metadata, 
+                                             aes(x = factor(Date_num), 
+                                                 y= Yield_ng, 
+                                                 color = Enclosure, 
+                                                 fill = Enclosure)) +
+  theme_bw()+
+  facet_grid(~Enclosure, 
+             scales = "free", 
+             labeller = as_labeller(c("P1" = "Established",
+                                      "H21" = "Naive")))+
+  labs(y= "DNA Yield (ng)", color = "System",
+       x = "Day") +
+  geom_point(size = 3, shape = 18, 
+             alpha = 0.8) +
+  scale_y_continuous(expand= c(0.05,0,0.1,0), labels = scales::comma) +
+  ggh4x::facetted_pos_scales(
+    x = list(
+      Enclosure == "H21" ~
+        scale_x_discrete(
+          breaks = c("1", "27", "38", "51", "81", "108", "135"),
+          expand = expansion(mult = c(0.03, 0.03)),
+          drop = TRUE
+        ),
+      
+      Enclosure == "P1" ~
+        scale_x_discrete(
+          breaks = c("1","53","65","104","141"),
+          expand = expansion(mult = c(0.03, 0.03)),
+          drop = TRUE
+        )))+
+  scale_color_manual(values=enclosure.palette)+
+  theme(plot.title = element_text(colour = "black", size = 32, face = "bold"),
+        legend.position = "none",
+        # legend.text = element_text(size = 20),
+        # legend.title = element_text(size = 22, face = "bold"),
+        panel.border = element_rect(colour = "black", linewidth= 1),
+        strip.background = element_rect(fill = "black"),
+        plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+        strip.text = element_text(colour = "white", size = 28, face = "bold"),
+        axis.title = element_text(size = 28, colour = "black"),
+        axis.ticks.x = element_blank(),
+        axis.text= element_text(colour = "black", size = 20),
+        axis.ticks.y = element_line(colour = "black", linewidth = 0.5)) 
+dna_yields_P1andH21_overtime
 
 ##COMPARING SEQUENCING DEPTHS#######
 cuso4_raw_read_counts <- read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Read_counts/Raw/CuSO4_clean_raw_read_counts.csv')
@@ -3315,8 +3378,8 @@ stable5 <- phyloseq_with_unclassifieds_otu.samples.family.ra.melt %>%
   ) %>%
   rename(Phase = Date_num_phase_abbrv) %>%
   select(System, Phase, Family,
-         `Mean Relative Abundance (%) ± SD`,
-         `Min - Max Relative Abundance (%)`)
+         `Min - Max Relative Abundance (%)`, 
+         `Mean Relative Abundance (%) ± SD`)
 
 stable5
 write_xlsx(stable5, "SupplementaryTable5.xlsx")
@@ -3425,6 +3488,15 @@ top_nitrifying_genera_with_unclassifieds <-
   nitifier_genera_levels_with_unclassifieds[nitifier_genera_levels_with_unclassifieds %in% top_nitrifying_genera_with_unclassifieds]
 top_nitrifying_genera_with_unclassifieds
 
+#Italicized labels (markdown, br is foe line breaks)
+nitrifiers_genus_level_italic_labels <- c(
+  "Nitrosopumilus"                 = "*Nitrosopumilus*",
+  "Nitrosomonas"                   = "*Nitrosomonas*",
+  "unclassified Nitrosopumilaceae" = "unclassified<br>Nitrosopumilaceae",
+  "Nitronauta"                     = "*Nitronauta*",
+  "Nitrospira_D"                   = "*Nitrospira* D",
+  "JAGQKC01" = "JAGQKC01" 
+)
 #Plot
 RA_nitrifiers_genus_with_unclassifieds_plot_datenum <- ggplot(phyloseq_with_unclassifieds_otu.samples.genus.ra.nitrifiers.melt,
                                                               aes(x=factor(Date_num), 
@@ -3453,7 +3525,7 @@ RA_nitrifiers_genus_with_unclassifieds_plot_datenum <- ggplot(phyloseq_with_uncl
           drop = TRUE
         )))+
   scale_fill_manual(values = palette_nitrifiers_with_unclassifieds_genus,
-                    labels = function(x) str_wrap(x, width = 20), 
+                    labels = nitrifiers_genus_level_italic_labels,
                     breaks = top_nitrifying_genera_with_unclassifieds
   ) +
   guides(fill=guide_legend(title.position="top", ncol = 1))+
@@ -3461,7 +3533,7 @@ RA_nitrifiers_genus_with_unclassifieds_plot_datenum <- ggplot(phyloseq_with_uncl
   theme(
     legend.position = "right",
     # legend.position = c(1.07, 0.5),  # x, y inside plot
-    legend.text = element_text(size = 20),
+    legend.text = element_markdown(size = 20),
     legend.title = element_text(size = 22, face = "bold"),
     legend.key.size = unit(1, "cm"),
     strip.background = element_rect(fill = "black"),
@@ -3501,8 +3573,9 @@ stable7 <- phyloseq_with_unclassifieds_otu.samples.genus.ra.nitrifiers.melt %>%
   ) %>%
   rename(Phase = Date_num_phase_abbrv) %>%
   select(System, Phase, Class, Order, Family, Genus,
-         `Mean Relative Abundance (%) ± SD`,
-         `Min - Max Relative Abundance (%)`)
+         `Min - Max Relative Abundance (%)`,
+         `Mean Relative Abundance (%) ± SD`
+         )
 stable7
 write_xlsx(stable7, 
            "SupplementaryTable7.xlsx")
@@ -4509,7 +4582,7 @@ phyloseq.samples.nitrifiers.ra.species.filt.melt <- phyloseq.samples.nitrifiers.
 phyloseq.samples.nitrifiers.species.ra.melt <- psmelt(phyloseq.samples.nitrifiers.species.ra)
 stable8 <-  phyloseq.samples.nitrifiers.species.ra.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
-  group_by(System, Date_num_phase_abbrv, Phylum, Class, Order, Family, Genus) %>%
+  group_by(System, Date_num_phase_abbrv, Phylum, Class, Order, Family, Genus, Species) %>%
   summarise(
     mean_abun = round(mean(Abundance, na.rm = TRUE), 3),
     sd_abun   = round(sd(Abundance, na.rm = TRUE), 3),
@@ -4526,9 +4599,10 @@ stable8 <-  phyloseq.samples.nitrifiers.species.ra.melt %>%
     `Min - Max Relative Abundance (%)` = paste0(min_abun, " - ", max_abun)
   ) %>%
   rename(Phase = Date_num_phase_abbrv) %>%
-  select(System, Phase, Class, Order, Family, Genus,
-         `Mean Relative Abundance (%) ± SD`,
-         `Min - Max Relative Abundance (%)`)
+  select(System, Phase, Class, Order, Family, Genus, Species,
+         `Min - Max Relative Abundance (%)`,
+         `Mean Relative Abundance (%) ± SD`
+         )
 stable8
 write_xlsx(stable8, 
            "SupplementaryTable8.xlsx")
@@ -4536,7 +4610,7 @@ write_xlsx(stable8,
 #If too many taxa for legend, apply the function to obtain top ones
 top_nitrifying_species_only <- top_taxa_legend(phyloseq.samples.nitrifiers.ra.species.filt.melt,
                                                taxlevel = "Species",
-                                               n = 10)
+                                               n = 12)
 top_nitrifying_species_only
 #Keep the factor levels for legend
 nitifier_species_levels_only <- levels(phyloseq.samples.nitrifiers.ra.species.filt.melt$Species)
@@ -4605,6 +4679,19 @@ palette_nitrifiers_only_species
 palette_nitrifiers_only_species$'Others <0.6% RA' <- "grey95"
 palette_nitrifiers_only_species$'unclassified Nitrosopumilaceae' <- "#420017"
 
+#Italicized labels (markdown, br is for new line)
+nitrifiers_genus_level_italic_labels <- c(
+  "Nitrosopumilus maritimus" = "*Nitrosopumilus* maritimus", 
+  "Nitrosopumilus sp000746765" = "*Nitrosopumilus* sp000746765", 
+  "Nitrosopumilus sp028278985" = "*Nitrosopumilus* sp028278985", 
+  "Nitrosopumilus sp965262695" = "*Nitrosopumilus* sp965262695", 
+  "Nitrosopumilus sp965263415" = "*Nitrosopumilus* sp965263415",
+  "unclassified Nitrosopumilaceae" = "unclassified Nitrosopumilaceae",
+  "unclassified Nitrosopumilus" = "unclassified *Nitrosopumilus*",
+  "Nitrosomonas sp021604405" = "*Nitrosomonas* sp021604405",
+  "Nitrospira_D sp965223625" = "*Nitrospira* D sp965223625", 
+  "Others <0.6% RA" = "Others <0.6% RA"
+)
 
 #Plot
 RA_nitrifiers_only_species.plot <- ggplot(phyloseq.samples.nitrifiers.ra.species.filt.melt, 
@@ -4635,7 +4722,8 @@ RA_nitrifiers_only_species.plot <- ggplot(phyloseq.samples.nitrifiers.ra.species
   scale_fill_manual(
     values = palette_nitrifiers_only_species,
     breaks = top_nitrifying_species_only,
-    labels = function(x) str_wrap(x, width = 20),
+    labels = nitrifiers_genus_level_italic_labels,
+    #labels = function(x) str_wrap(x, width = 20),
     drop = FALSE
   )+
   guides(fill=guide_legend(title.position="top", ncol = 1))+
@@ -4643,7 +4731,7 @@ RA_nitrifiers_only_species.plot <- ggplot(phyloseq.samples.nitrifiers.ra.species
   theme(
     legend.position = "right",
     # legend.position = c(1.085, 0.5),  # x, y inside plot
-    legend.text = element_text(size = 16),
+    legend.text = element_markdown(size = 16),
     legend.title = element_text(size = 18, face = "bold"),
     legend.key.size = unit(0.5, "cm"),
     strip.background = element_rect(fill = "black"),
@@ -4769,9 +4857,13 @@ phase_H21_L_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -4790,9 +4882,13 @@ phase_H21_L_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_BC_overall_adonis_df
 
 ###Phase T1 - Naive system#######
@@ -4884,9 +4980,13 @@ phase_H21_T1_time_aitch_overall_adonis_df <- data.frame(interchangability_overal
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -4905,9 +5005,13 @@ phase_H21_T1_time_BC_overall_adonis_df <- data.frame(interchangability_overall_c
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_BC_overall_adonis_df
 
 ###Phase E1 - Naive system#######
@@ -4999,9 +5103,13 @@ phase_H21_E1_time_aitch_overall_adonis_df <- data.frame(interchangability_overal
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5020,9 +5128,13 @@ phase_H21_E1_time_BC_overall_adonis_df <- data.frame(interchangability_overall_c
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_BC_overall_adonis_df
 
 ###Phase T2 - Naive system#######
@@ -5114,9 +5226,13 @@ phase_H21_T2_time_aitch_overall_adonis_df <- data.frame(interchangability_overal
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5135,9 +5251,13 @@ phase_H21_T2_time_BC_overall_adonis_df <- data.frame(interchangability_overall_c
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_BC_overall_adonis_df
 
 ###Phase T3 - Naive system#######
@@ -5229,9 +5349,13 @@ phase_H21_T3_time_aitch_overall_adonis_df <- data.frame(interchangability_overal
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5250,9 +5374,13 @@ phase_H21_T3_time_BC_overall_adonis_df <- data.frame(interchangability_overall_c
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_BC_overall_adonis_df
 
 ###Phase E2 - Naive system#######
@@ -5344,9 +5472,13 @@ phase_H21_E2_time_aitch_overall_adonis_df <- data.frame(interchangability_overal
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5365,9 +5497,13 @@ phase_H21_E2_time_BC_overall_adonis_df <- data.frame(interchangability_overall_c
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_BC_overall_adonis_df
 
 ####Since Phase E2 changes over time, separating it into smaller phases (E2A-B-C) - Naive system#######
@@ -5472,9 +5608,13 @@ phase_H21_E2A_time_aitch_overall_adonis_df <- data.frame(interchangability_overa
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5493,9 +5633,13 @@ phase_H21_E2A_time_BC_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_BC_overall_adonis_df
 
 #####E2B - middle######
@@ -5599,9 +5743,13 @@ phase_H21_E2B_time_aitch_overall_adonis_df <- data.frame(interchangability_overa
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5620,9 +5768,13 @@ phase_H21_E2B_time_BC_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_BC_overall_adonis_df
 
 #####E2C - late######
@@ -5727,9 +5879,13 @@ phase_H21_E2C_time_aitch_overall_adonis_df <- data.frame(interchangability_overa
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5748,9 +5904,13 @@ phase_H21_E2C_time_BC_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_BC_overall_adonis_df
 
 ###Phase L - Established system#######
@@ -5842,9 +6002,13 @@ phase_P1_L_time_aitch_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5863,9 +6027,13 @@ phase_P1_L_time_BC_overall_adonis_df <- data.frame(interchangability_overall_com
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_BC_overall_adonis_df
 
 
@@ -5958,9 +6126,13 @@ phase_P1_T1_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -5979,9 +6151,13 @@ phase_P1_T1_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_BC_overall_adonis_df
 
 ###Phase E - Established system#######
@@ -6073,9 +6249,13 @@ phase_P1_E_time_aitch_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6094,9 +6274,13 @@ phase_P1_E_time_BC_overall_adonis_df <- data.frame(interchangability_overall_com
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_BC_overall_adonis_df
 
 ####Since Phase E changes over time, separating it into smaller phases - Established system#######
@@ -6199,9 +6383,13 @@ phase_P1_EA_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6220,9 +6408,13 @@ phase_P1_EA_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_BC_overall_adonis_df
 
 #####Keeping only the "middle" as phase "Eb" #####
@@ -6320,9 +6512,13 @@ phase_P1_EB_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6341,9 +6537,13 @@ phase_P1_EB_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_BC_overall_adonis_df
 
 #####Keeping only the "late" as phase "Ec"#####
@@ -6441,9 +6641,13 @@ phase_P1_EC_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6462,9 +6666,13 @@ phase_P1_EC_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_BC_overall_adonis_df
 
 ###Phase P - Established system#######
@@ -6556,9 +6764,13 @@ phase_P1_P_time_aitch_overall_adonis_df <- data.frame(interchangability_overall_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6577,9 +6789,13 @@ phase_P1_P_time_BC_overall_adonis_df <- data.frame(interchangability_overall_com
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_BC_overall_adonis_df
 
 ####Since Phase P changes over time, separating it into smaller phases - Established system#######
@@ -6683,9 +6899,13 @@ phase_P1_PA_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6704,9 +6924,13 @@ phase_P1_PA_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_BC_overall_adonis_df
 
 #####Keeping only samples that make a "stable" community at the end - PB#######
@@ -6805,9 +7029,13 @@ phase_P1_PB_time_aitch_overall_adonis_df <- data.frame(interchangability_overall
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_aitch_overall_adonis_df
 
 #PERMANOVA DF - BC
@@ -6826,9 +7054,13 @@ phase_P1_PB_time_BC_overall_adonis_df <- data.frame(interchangability_overall_co
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_BC_overall_adonis_df
 
 ##Are samples (in terms of bacterial and archaeal communities) within the same phase interchangable? or is there a significant association with time? ######
@@ -6932,15 +7164,19 @@ phase_H21_L_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   ), 
   Distance = "Aitchison")%>%
   mutate( 
-         System = "Naive", 
-         Phase = "L", 
-         Community = "Bacterial and Archaeal",
-         `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
-         `R2` = round(`R2`, 3), 
-         `F` = round(`F`, 2), 
-         SumOfSqs = round(SumOfSqs, 2)
+    System = "Naive", 
+    Phase = "L", 
+    Community = "Bacterial and Archaeal",
+    `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
+    `R2` = round(`R2`, 3), 
+    `F` = round(`F`, 2), 
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -6959,9 +7195,13 @@ phase_H21_L_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_BC_bacarc_adonis_df
 
 ###Phase T1 - Naive system#######
@@ -7048,14 +7288,18 @@ phase_H21_T1_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T1",
+    Phase = "T1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7069,14 +7313,18 @@ phase_H21_T1_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_com
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T1",
+    Phase = "T1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_BC_bacarc_adonis_df
 
 ###Phase E1 - Naive system#######
@@ -7164,14 +7412,18 @@ phase_H21_E1_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E1",
+    Phase = "E1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7185,14 +7437,18 @@ phase_H21_E1_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_com
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E1",
+    Phase = "E1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_BC_bacarc_adonis_df
 
 ###Phase T2 - Naive system#######
@@ -7279,14 +7535,18 @@ phase_H21_T2_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T2",
+    Phase = "T2", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7300,14 +7560,18 @@ phase_H21_T2_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_com
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T2",
+    Phase = "T2", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_BC_bacarc_adonis_df
 
 
@@ -7395,14 +7659,18 @@ phase_H21_T3_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T3",
+    Phase = "T3", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7416,14 +7684,18 @@ phase_H21_T3_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_com
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "T3",
+    Phase = "T3", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_BC_bacarc_adonis_df
 
 ###Phase E2 - Naive system#######
@@ -7510,14 +7782,18 @@ phase_H21_E2_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2",
+    Phase = "E2", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7531,14 +7807,18 @@ phase_H21_E2_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_com
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2",
+    Phase = "E2", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_BC_bacarc_adonis_df
 
 
@@ -7639,14 +7919,18 @@ phase_H21_E2A_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2A",
+    Phase = "E2A", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7660,14 +7944,18 @@ phase_H21_E2A_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2A",
+    Phase = "E2A", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_BC_bacarc_adonis_df
 
 
@@ -7768,14 +8056,18 @@ phase_H21_E2B_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2B",
+    Phase = "E2B", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7789,14 +8081,18 @@ phase_H21_E2B_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2B",
+    Phase = "E2B", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_BC_bacarc_adonis_df
 
 #####E2C - late######
@@ -7895,14 +8191,18 @@ phase_H21_E2C_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc
   Distance = "Aitchison")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2C",
+    Phase = "E2C", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -7916,14 +8216,18 @@ phase_H21_E2C_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Naive", 
-    Phase = "E2C",
+    Phase = "E2C", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_BC_bacarc_adonis_df
 
 ###Phase L - Established system#######
@@ -8010,14 +8314,18 @@ phase_P1_L_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "L",
+    Phase = "L", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8031,14 +8339,18 @@ phase_P1_L_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_commu
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "L",
+    Phase = "L", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_BC_bacarc_adonis_df
 
 
@@ -8126,14 +8438,18 @@ phase_P1_T1_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "T1",
+    Phase = "T1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8147,14 +8463,18 @@ phase_P1_T1_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "T1",
+    Phase = "T1", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_BC_bacarc_adonis_df
 
 
@@ -8242,14 +8562,18 @@ phase_P1_E_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "E",
+    Phase = "E", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8263,14 +8587,18 @@ phase_P1_E_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_commu
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "E",
+    Phase = "E", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_BC_bacarc_adonis_df
 
 
@@ -8369,14 +8697,18 @@ phase_P1_EA_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "EA",
+    Phase = "EA", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8390,14 +8722,18 @@ phase_P1_EA_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "EA",
+    Phase = "EA", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_BC_bacarc_adonis_df
 
 
@@ -8492,14 +8828,18 @@ phase_P1_EB_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "EB",
+    Phase = "EB", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8513,14 +8853,18 @@ phase_P1_EB_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "EB",
+    Phase = "EB", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_BC_bacarc_adonis_df
 
 #####Keeping only the "late" as phase "Ec"#####
@@ -8613,14 +8957,18 @@ phase_P1_EC_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "EC",
+    Phase = "EC", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8634,14 +8982,18 @@ phase_P1_EC_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "EC",
+    Phase = "EC", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_BC_bacarc_adonis_df
 
 ###Phase P - Established system#######
@@ -8728,14 +9080,18 @@ phase_P1_P_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_co
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "P",
+    Phase = "P", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8749,14 +9105,18 @@ phase_P1_P_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_commu
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "P",
+    Phase = "P", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_BC_bacarc_adonis_df
 
 ####Since Phase P changes over time, separating it into smaller phases - Established system#######
@@ -8855,14 +9215,18 @@ phase_P1_PA_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "PA",
+    Phase = "PA", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8876,14 +9240,18 @@ phase_P1_PA_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "PA",
+    Phase = "PA", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_BC_bacarc_adonis_df
 
 #####Keeping only samples that make a "stable" community at the end - PB#######
@@ -8977,14 +9345,18 @@ phase_P1_PB_time_aitch_bacarc_adonis_df <- data.frame(interchangability_bacarc_c
   Distance = "Aitchison")%>%
   mutate( 
     System = "Established", 
-    Phase = "PB",
+    Phase = "PB", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_aitch_bacarc_adonis_df
 
 #PERMANOVA DF - BC
@@ -8998,14 +9370,18 @@ phase_P1_PB_time_BC_bacarc_adonis_df <- data.frame(interchangability_bacarc_comm
   Distance = "Bray-Curtis")%>%
   mutate( 
     System = "Established", 
-    Phase = "PB",
+    Phase = "PB", 
     Community = "Bacterial and Archaeal",
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_BC_bacarc_adonis_df
 
 
@@ -9099,9 +9475,13 @@ phase_H21_L_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9120,9 +9500,13 @@ phase_H21_L_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_BC_nitrifiers_adonis_df
 
 ###Phase T1 - Naive system#######
@@ -9214,9 +9598,13 @@ phase_H21_T1_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9235,9 +9623,13 @@ phase_H21_T1_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_BC_nitrifiers_adonis_df
 
 ###Phase E1 - Naive system#######
@@ -9329,9 +9721,13 @@ phase_H21_E1_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9350,9 +9746,13 @@ phase_H21_E1_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_BC_nitrifiers_adonis_df
 
 ###Phase T2 - Naive system#######
@@ -9444,9 +9844,13 @@ phase_H21_T2_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9465,9 +9869,13 @@ phase_H21_T2_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_BC_nitrifiers_adonis_df
 
 ###Phase T3 - Naive system#######
@@ -9560,9 +9968,13 @@ phase_H21_T3_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9581,9 +9993,13 @@ phase_H21_T3_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_BC_nitrifiers_adonis_df
 
 ###Phase E2 - Naive system#######
@@ -9675,9 +10091,13 @@ phase_H21_E2_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_H21
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9696,9 +10116,13 @@ phase_H21_E2_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_H21_BC
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_BC_nitrifiers_adonis_df
 
 ####Since Phase E2 changes over time, separating it into smaller phases (E2A-B-C) - Naive system#######
@@ -9803,9 +10227,13 @@ phase_H21_E2A_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_ni
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9824,9 +10252,13 @@ phase_H21_E2A_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_nitri
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_BC_nitrifiers_adonis_df
 
 #####E2B - middle######
@@ -9931,9 +10363,13 @@ phase_H21_E2B_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_ni
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -9952,9 +10388,13 @@ phase_H21_E2B_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_nitri
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_BC_nitrifiers_adonis_df
 
 #####E2C - late######
@@ -10058,9 +10498,13 @@ phase_H21_E2C_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_ni
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10079,9 +10523,13 @@ phase_H21_E2C_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_nitri
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_BC_nitrifiers_adonis_df
 
 ###Phase L - Established system#######
@@ -10173,9 +10621,13 @@ phase_P1_L_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_ai
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10194,9 +10646,13 @@ phase_P1_L_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_ad
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_BC_nitrifiers_adonis_df
 
 
@@ -10289,9 +10745,13 @@ phase_P1_T1_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10310,9 +10770,13 @@ phase_P1_T1_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_BC_nitrifiers_adonis_df
 
 ###Phase E - Established system#######
@@ -10404,9 +10868,13 @@ phase_P1_E_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_ai
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10425,9 +10893,13 @@ phase_P1_E_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_ad
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_BC_nitrifiers_adonis_df
 
 ####Since Phase E changes over time, separating it into smaller phases - Established system#######
@@ -10525,9 +10997,13 @@ phase_P1_EA_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10546,9 +11022,13 @@ phase_P1_EA_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_BC_nitrifiers_adonis_df
 
 #####Keeping only the "middle" as phase "Eb" #####
@@ -10645,9 +11125,13 @@ phase_P1_EB_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10666,9 +11150,13 @@ phase_P1_EB_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_BC_nitrifiers_adonis_df
 
 #####Keeping only the "late" as phase "Ec"#####
@@ -10765,9 +11253,13 @@ phase_P1_EC_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10786,9 +11278,13 @@ phase_P1_EC_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_BC_nitrifiers_adonis_df
 
 ###Phase P - Established system#######
@@ -10880,9 +11376,13 @@ phase_P1_P_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_ai
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -10901,9 +11401,13 @@ phase_P1_P_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_ad
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_BC_nitrifiers_adonis_df
 
 ####Since Phase P changes over time, separating it into smaller phases - Established system#######
@@ -11003,9 +11507,13 @@ phase_P1_PA_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -11024,9 +11532,13 @@ phase_P1_PA_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_BC_nitrifiers_adonis_df
 
 #####Keeping only samples that make a "stable" community at the end - PB#######
@@ -11125,9 +11637,13 @@ phase_P1_PB_time_aitch_nitrifiers_adonis_df <- data.frame(interchangability_P1_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase,Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_aitch_nitrifiers_adonis_df
 
 #PERMANOVA DF - BC
@@ -11146,9 +11662,13 @@ phase_P1_PB_time_BC_nitrifiers_adonis_df <- data.frame(interchangability_P1_BC_a
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_BC_nitrifiers_adonis_df
 
 
@@ -16470,7 +16990,7 @@ taxonomy_plot_data_H21_E1_E2C <- DA_H21_E1_E2C_phase_plot_together_01_RA %>%
   distinct(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   arrange(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   mutate(Species = factor(Species, levels = rev(Species)))%>% ##Since I arranged by family, this is the order I want the genera to show up
-  dplyr::group_by(Family) %>%
+  dplyr::group_by(Genus) %>%
   dplyr::mutate(label_Family = ifelse(row_number() == 1, Family, "")) %>%  # Create 'label_Family' with only the first occurrence of each Family
   ungroup()
 taxonomy_plot_data_H21_E1_E2C
@@ -16637,11 +17157,11 @@ phyloseq.samples.nitrifiers_P1.EA.PB <- prune_taxa(taxa_sums(phyloseq.samples.ni
 phyloseq.samples.nitrifiers_P1.EA.PB #1658 taxa and 23 samples 
 phyloseq.samples.nitrifiers_P1.EA.PB #Only EA and PB samples from established system (raw counts)
 ancombc2_established_EA_P_nitrifiers_otu_table <- data.frame(otu_table(phyloseq.samples.nitrifiers_P1.EA.PB))
-nrow(ancombc2_established_EA_P_nitrifiers_otu_table) #1653 taxa
+nrow(ancombc2_established_EA_P_nitrifiers_otu_table) #1658 taxa
 
 ###ANCOMBC#######
 ##Untransformed (raw) counts in established samples of nitrifying taxa 
-nrow(ancombc2_established_EA_P_nitrifiers_otu_table) #1653 taxa
+nrow(ancombc2_established_EA_P_nitrifiers_otu_table) #1658 taxa
 
 ##Reorder the Date_num_phase_abbrv as factor, in established system PB as reference
 ancombc2_established_EA_PB_metadata$Date_num_phase_abbrv <- 
@@ -16727,7 +17247,7 @@ ancom_P1_phase_nitrifiers <- ancom_P1_phase_nitrifiers_2 %>%
   )%>%
   filter(DA == "q ≤ 0.05")%>%
   select(Species, group, coef, stderr, pval, qval, lower.ci, upper.ci, plot, test, direction, DA)##Only need these columns
-length(unique(ancom_P1_phase_nitrifiers$Species)) #258 taxa
+length(unique(ancom_P1_phase_nitrifiers$Species)) #273 taxa
 
 #How many DA species per comparison? 
 ancom_P1_phase_nitrifiers %>%
@@ -16735,7 +17255,7 @@ ancom_P1_phase_nitrifiers %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-#  PB vs EA          258
+#  PB vs EA          273
 
 
 ###MaAsLin3#######
@@ -16782,7 +17302,7 @@ maaslin_P1_nitrifiers <-  maaslin3(
   transform="LOG", #(default LOG, base 2)
   max_significance=0.1, ##max q value
   standardize=T) #default
-length(unique(maaslin_P1_nitrifiers$fit_data_abundance$results$feature)) #Abundance results from MaAslin - 1591
+length(unique(maaslin_P1_nitrifiers$fit_data_abundance$results$feature)) #Abundance results from MaAslin - 1606
 
 #Abundance results 
 maaslin_P1_nitrifiers_abundance_results_signif <- maaslin_P1_nitrifiers$fit_data_abundance$results %>%
@@ -16802,7 +17322,7 @@ maaslin_P1_nitrifiers_results <- maaslin_P1_nitrifiers$fit_data_abundance$result
          upper.ci = coef + 1.96*stderr)%>%
   filter(!grepl("imp", name)) #not including temperature, salinity, pH results, only Date_num_phase
 maaslin_P1_nitrifiers_results
-length(unique(maaslin_P1_nitrifiers_results$feature)) #1591 taxa
+length(unique(maaslin_P1_nitrifiers_results$feature)) #1606 taxa
 
 ##Taxonomy of P1 taxa
 taxonomy.P1 <- data.frame(phyloseq::tax_table(phyloseq.samples.nitrifiers_P1))%>%
@@ -16899,7 +17419,7 @@ DA_P1_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA          191
+# PB vs EA          200
 
 #Which species are they? (without RA filtering)
 DA_P1_all_nitrifying_taxa_phase_comparisons <- DA_P1_phase_plot_together %>%
@@ -16936,7 +17456,7 @@ DA_P1_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA          105
+# PB vs EA          104
 
 #Which Nitrosopumilus species are they? (without RA filtering)
 DA_P1_Nitrosopumilus_phase_comparisons <- DA_P1_phase_plot_together %>%
@@ -16964,14 +17484,14 @@ DA_P1_phase_plot_together_01_RA %>%
   distinct(Species) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA           37
+# PB vs EA           36
 
 #How many belonging to Nitrosopumilus
 DA_P1_phase_plot_together_01_RA %>%
   filter(!is.na(coef)) %>%
   distinct(Species) %>%
   filter(grepl("Nitrosopumilus", Species))%>%
-  summarise(n_DA_species = n()) #21
+  summarise(n_DA_species = n()) #20
 
 #Which Nitrosopumilus species are they?
 DA_P1_Nitrosopumilus_phase_comparisons <- DA_P1_phase_plot_together_01_RA %>%
@@ -19375,7 +19895,7 @@ phyloseq_ARG.samples.group.ra_filt.melt$Group <-
 levels(phyloseq_ARG.samples.group.ra_filt.melt$Group) ##Ok
 
 ##Create color palette
-set.seed(98)
+set.seed(112)
 palette_gene_groups <- distinctColorPalette(length(unique(phyloseq_ARG.samples.group.ra_filt.melt$Group)))
 resistome_gene_group_filt_names <- unique(phyloseq_ARG.samples.group.ra_filt.melt$Group)# Create a named vector for the palette, where the names correspond to group names
 palette_gene_groups <- setNames((palette_gene_groups)[1:length(palette_gene_groups)], 
@@ -19563,8 +20083,38 @@ RA_resistome_metal_class_plot_datenum <- ggplot(phyloseq_ARG.samples.ra.metals_f
         axis.ticks.y = element_line(colour = "black", linewidth = 0.5))
 RA_resistome_metal_class_plot_datenum
 
+#Supplementary table 6.1 (metal type level relative abundances)
+phyloseq_ARG.samples.ra.metals.melt <- psmelt(
+  phyloseq_ARG.samples.ra.metals
+)
+stable6.1 <- phyloseq_ARG.samples.ra.metals.melt %>%
+  mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
+  group_by(System, Date_num_phase_abbrv, Sample) %>%
+  summarise(total_abun = sum(Abundance, na.rm = TRUE), .groups = "drop") %>%
+  group_by(System, Date_num_phase_abbrv) %>%
+  summarise(
+    mean_abun = round(mean(total_abun), 2),
+    sd_abun   = round(sd(total_abun), 2),
+    min_abun  = round(min(total_abun), 2),
+    max_abun  = round(max(total_abun), 2),
+    .groups = "drop"
+  ) %>%
+  arrange(System, Date_num_phase_abbrv) %>%
+  mutate(
+    `Mean Relative Abundance (%) ± SD` = paste0(mean_abun, " ± ", sd_abun),
+    `Min - Max Relative Abundance (%)` = paste0(min_abun, " - ", max_abun)
+  ) %>%
+  rename(Phase = Date_num_phase_abbrv) %>%
+  mutate(Type = "Metals and multi-compound metal-related")%>%
+  select(System, Phase, Type, 
+         `Min - Max Relative Abundance (%)`,
+         `Mean Relative Abundance (%) ± SD`)
+stable6.1
+
+
 ###RA PLOT METAL RESISTANCE - GROUP LEVEL####
 metals_ARG_classes_all #20 classes related to metal resistance and 204 samples
+unique((data.frame(phyloseq::tax_table(phyloseq_ARG.samples.group.ras.metals)))$Mechanism) #52 mechanisms
 
 #Out of this overall communities object at the group level, select only metal-related resistance classes
 phyloseq_ARG.samples.group.ras.metals <- subset_taxa(
@@ -19577,7 +20127,7 @@ phyloseq_ARG.samples.group.ras.metals_filt <- merge_low_abundance_ARG_ra(phylose
                                                                          "Enclosure",
                                                                          level = "Group",
                                                                          threshold = 0.1)
-phyloseq_ARG.samples.group.ras.metals_filt #22 mechanisms mean RA above 0.2%
+phyloseq_ARG.samples.group.ras.metals_filt #22 groups with mean RA above 0.2%
 
 #Melt to plot 
 phyloseq_ARG.samples.group.ras.metals_filt.melt <- psmelt(phyloseq_ARG.samples.group.ras.metals_filt)
@@ -19613,12 +20163,12 @@ top_resistome_groups_metals <- resistome_group_levels_metals[resistome_group_lev
 top_resistome_groups_metals
 
 #Color palette
-set.seed(112)
+set.seed(106)
 palette_metals_groups <- distinctColorPalette(length(unique(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group)))
 metals_groups_names <- unique(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group)# Create a named vector for the palette, where the names correspond to phlyum names
 palette_metals_groups <- setNames((palette_metals_groups)[1:length(palette_metals_groups)], metals_groups_names)
 palette_metals_groups$"Others <0.1% RA" <- "grey95"
-palette_metals_groups$"DNAK" <- "lightblue"
+palette_metals_groups$"DNAK" <- "olivedrab"
 #Plot  
 RA_resistome_metal_groups_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ras.metals_filt.melt,
                                                  aes(x=factor(Date_num), y= Abundance, fill = Group)) +
@@ -20037,11 +20587,11 @@ RA_resistome_effluxpumps_and_metals_groups_plot_datenum <-
         axis.ticks.y = element_line(colour = "black", linewidth = 0.5))
 RA_resistome_effluxpumps_and_metals_groups_plot_datenum
 
-#####SUPPLEMENTARY TABLE 6 #####
+#####SUPPLEMENTARY TABLE 6.2 #####
 phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt <- psmelt(
   phyloseq_ARG.samples.group.ra.effluxpumps_and_metals
 )
-stable6 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
+stable6.2 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
   mutate(System = ifelse(grepl("H21", Enclosure), "Naive", "Established")) %>%
   group_by(System, Date_num_phase_abbrv, Type, Class, Mechanism, Group) %>%
   summarise(
@@ -20061,9 +20611,20 @@ stable6 <- phyloseq_ARG.samples.group.ra.effluxpumps_and_metals.melt %>%
   ) %>%
   rename(Phase = Date_num_phase_abbrv) %>%
   select(System, Phase, Type, Class, Mechanism, Group,
-         `Mean Relative Abundance (%) ± SD`,
-         `Min - Max Relative Abundance (%)`)
-stable6
+         `Min - Max Relative Abundance (%)`,
+         `Mean Relative Abundance (%) ± SD`)
+stable6.2
+
+#Bind stable 6.1 and stable 6.2
+stable6 <- bind_rows(stable6.1, stable6.2) %>%
+  arrange(
+    System, Phase,
+    Type != "Metals and multi-compound metal-related",  # FALSE (the metals row) first
+    desc(`Mean Relative Abundance (%) ± SD`)
+  ) %>%
+  select(System, Phase, Type, Class, Mechanism, Group,
+         `Min - Max Relative Abundance (%)`,
+         `Mean Relative Abundance (%) ± SD`)
 write_xlsx(stable6, 
            "SupplementaryTable6.xlsx")
 
@@ -20220,10 +20781,10 @@ RA_family_alltaxa_unclassifieds_plot_datenum_1 <- RA_family_alltaxa_unclassified
         legend.text = element_text(size = 14),
         legend.title = element_text(size = 21, face = "bold"))
 
-#RA plot of ARGs - Metal resistance and efflux pumps at the group level
-RA_resistome_effluxpumps_and_metals_groups_plot_datenum_1 <- RA_resistome_effluxpumps_and_metals_groups_plot_datenum +
+#RA plot of ARGs - Metal resistance at the group level
+RA_resistome_metal_groups_plot_datenum_1 <- RA_resistome_metal_groups_plot_datenum +
   theme(
-    legend.position = c(1.06, 0.35), 
+    legend.position = c(1.06, 0.47), 
     legend.text = element_text(size = 16),
     legend.title = element_text(size = 21, face = "bold"),
     axis.title.y = element_text(size = 20),
@@ -20234,7 +20795,7 @@ RA_resistome_effluxpumps_and_metals_groups_plot_datenum_1 <- RA_resistome_efflux
 #RA plot of nitrifiers within the overall community (with unclassified reads) at the genus level
 RA_nitrifiers_genus_with_unclassifieds_plot_datenum_1 <- RA_nitrifiers_genus_with_unclassifieds_plot_datenum + 
   theme(
-    legend.position = c(1.065, 0.5),  
+    legend.position = c(1.065, 0.55),  
     legend.title = element_text(size = 21, face = "bold"),
     legend.text = element_text(size = 18),
     legend.key.size = unit(0.5, "cm"),
@@ -20246,7 +20807,7 @@ RA_nitrifiers_genus_with_unclassifieds_plot_datenum_1 <- RA_nitrifiers_genus_wit
 #RA plot of nitrifiers at the species level only within nitrifiers
 RA_nitrifiers_only_species.plot_1 <- RA_nitrifiers_only_species.plot +
   theme(
-    legend.position = c(1.06, 0.5), 
+    legend.position = c(1.086, 0.5), 
     legend.title = element_text(size = 21, face = "bold"),
     legend.text = element_text(size = 16),
     axis.title.y = element_text(size = 20),
@@ -20258,7 +20819,7 @@ RA_nitrifiers_only_species.plot_1 <- RA_nitrifiers_only_species.plot +
 figure1 <-
   alpha_div_wq_date_num_factor_other_metadata_1 /
   RA_family_alltaxa_unclassifieds_plot_datenum_1 / 
-  RA_resistome_effluxpumps_and_metals_groups_plot_datenum_1 /
+  RA_resistome_metal_groups_plot_datenum_1 /
   RA_nitrifiers_genus_with_unclassifieds_plot_datenum_1 /
   RA_nitrifiers_only_species.plot_1 +
   plot_layout(heights = c(0.7, 0.4, 0.4, 0.4, 0.4))+
@@ -20272,6 +20833,35 @@ ggsave("Figure1.png",
        dpi = 600, 
        height = 23, 
        width = 26)
+
+#Extra with DNA yieds
+dna_yields_P1andH21_overtime_1 <- dna_yields_P1andH21_overtime+
+  theme(
+    axis.text.x = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_text(size = 20),
+    axis.text.y = element_text(size = 20))
+
+#Add it to figure1
+figure1_extra <-
+  alpha_div_wq_date_num_factor_other_metadata_1 /
+  dna_yields_P1andH21_overtime_1 /
+  RA_family_alltaxa_unclassifieds_plot_datenum_1 / 
+  RA_resistome_metal_groups_plot_datenum_1 /
+  RA_nitrifiers_genus_with_unclassifieds_plot_datenum_1 /
+  RA_nitrifiers_only_species.plot_1 +
+  plot_layout(heights = c(0.6, 0.3, 0.3, 0.3, 0.3, 0.3))+
+  plot_annotation(
+    tag_levels = "A") &
+  theme(plot.tag = element_text(size = 40, face = "bold"))
+figure1_extra
+ggsave("Figure1_extra.png", 
+       figure1_extra, 
+       device = "png", 
+       dpi = 600, 
+       height = 23, 
+       width = 26)
+
 
 #BETA DIV ##########
 ##Are samples (in terms of resistome) within the same phase interchangable? or is there a significant association with time? ######
@@ -20388,9 +20978,13 @@ phase_H21_L_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -20409,9 +21003,13 @@ phase_H21_L_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_L_time_BC_ARG_adonis_df
 
 ###Phase T1 - Naive system#######
@@ -20503,9 +21101,13 @@ phase_H21_T1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commun
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -20524,9 +21126,13 @@ phase_H21_T1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T1_time_BC_ARG_adonis_df
 
 
@@ -20619,9 +21225,13 @@ phase_H21_E1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commun
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -20640,9 +21250,13 @@ phase_H21_E1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E1_time_BC_ARG_adonis_df
 
 ###Phase T2 - Naive system#######
@@ -20735,9 +21349,13 @@ phase_H21_T2_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commun
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -20756,9 +21374,13 @@ phase_H21_T2_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T2_time_BC_ARG_adonis_df
 
 ###Phase T3 - Naive system#######
@@ -20850,9 +21472,13 @@ phase_H21_T3_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commun
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -20871,9 +21497,13 @@ phase_H21_T3_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_T3$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_T3)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_T3_time_BC_ARG_adonis_df
 
 ###Phase E2 - Naive system#######
@@ -20965,12 +21595,16 @@ phase_H21_E2_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commun
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_aitch_ARG_adonis_df
 
-#PERMANOVA DF - BC
+#PERMANOVA DF - BC#PERMphyloseq.samples.H21_metadata_time_cont_E2AANOVA DF - BC
 phase_H21_E2_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_H21_BC_adonis_E2, 
                                                  check.names = F)%>%
   rownames_to_column(var = "Fixed Effect")%>%
@@ -20986,9 +21620,13 @@ phase_H21_E2_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2_time_BC_ARG_adonis_df
 
 ####Since Phase E2 changes over time in the microbiome (even though not so much in the resistome), still separating it into smaller phases (E2A) - Naive system#######
@@ -21093,9 +21731,13 @@ phase_H21_E2A_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commu
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21114,9 +21756,13 @@ phase_H21_E2A_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2A$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2A)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2A_time_BC_ARG_adonis_df
 
 #####E2B - middle######
@@ -21221,9 +21867,13 @@ phase_H21_E2B_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commu
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21242,9 +21892,13 @@ phase_H21_E2B_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2B$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2B)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2B_time_BC_ARG_adonis_df
 
 
@@ -21349,9 +22003,13 @@ phase_H21_E2C_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_commu
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21370,9 +22028,13 @@ phase_H21_E2C_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.H21_metadata_time_cont_E2C$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.H21_metadata_time_cont_E2C)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_H21_E2C_time_BC_ARG_adonis_df
 
 ###Phase L - Established system#######
@@ -21471,9 +22133,13 @@ phase_P1_L_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21492,9 +22158,13 @@ phase_P1_L_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_L$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_L)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_L_time_BC_ARG_adonis_df
 
 ###Phase T1 - Established system#######
@@ -21587,9 +22257,13 @@ phase_P1_T1_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21608,9 +22282,13 @@ phase_P1_T1_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_T1$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_T1)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_T1_time_BC_ARG_adonis_df
 
 ###Phase E - Established system#######
@@ -21702,9 +22380,13 @@ phase_P1_E_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21723,9 +22405,13 @@ phase_P1_E_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_E$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_E)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_E_time_BC_ARG_adonis_df
 
 ####Since Phase E changes over time (in the microbiome composition), separating it into smaller phases - Established system#######
@@ -21828,9 +22514,13 @@ phase_P1_EA_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21849,9 +22539,13 @@ phase_P1_EA_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EA_time_BC_ARG_adonis_df
 
 
@@ -21951,9 +22645,13 @@ phase_P1_EB_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -21972,9 +22670,13 @@ phase_P1_EB_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EB_time_BC_ARG_adonis_df
 
 #####Keeping only the "late" as phase "Ec"#####
@@ -22072,9 +22774,13 @@ phase_P1_EC_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -22093,9 +22799,13 @@ phase_P1_EC_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_EC$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_EC)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_EC_time_BC_ARG_adonis_df
 
 
@@ -22188,9 +22898,13 @@ phase_P1_P_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communit
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -22209,9 +22923,13 @@ phase_P1_P_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_P
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_P$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_P)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_P_time_BC_ARG_adonis_df
 
 ####Since Phase P changes over time, separating it into smaller phases - Established system#######
@@ -22315,9 +23033,13 @@ phase_P1_PA_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -22336,9 +23058,13 @@ phase_P1_PA_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PA$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PA)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PA_time_BC_ARG_adonis_df
 
 #####Keeping only samples that make a "stable" community at the end - PB#######
@@ -22437,9 +23163,13 @@ phase_P1_PB_time_aitch_ARG_adonis_df <- data.frame(interchangability_ARG_communi
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_aitch_ARG_adonis_df
 
 #PERMANOVA DF - BC
@@ -22458,9 +23188,13 @@ phase_P1_PB_time_BC_ARG_adonis_df <- data.frame(interchangability_ARG_community_
     `Pr(>F)` = format(`Pr(>F)`, scientific = TRUE, digits = 3),
     `R2` = round(`R2`, 3), 
     `F` = round(`F`, 2), 
-    SumOfSqs = round(SumOfSqs, 2)
+    SumOfSqs = round(SumOfSqs, 2), 
+    Days = paste(min(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont), 
+                 "-", 
+                 max(phyloseq.samples.P1_metadata_time_cont_PB$Date_num_cont)), 
+    `N samples` = nrow(phyloseq.samples.P1_metadata_time_cont_PB)
   )%>%
-  select(System, Phase, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
+  select(System, Phase, Days, `N samples`, Community, Distance, Predictor, Df, SumOfSqs, `F`, R2, `Pr(>F)`)
 phase_P1_PB_time_BC_ARG_adonis_df
 
 ####SUPPLEMENTARY TABLE 2.2#####
@@ -22478,7 +23212,8 @@ stable2.2 <- bind_rows(
   phase_P1_T1_time_BC_ARG_adonis_df, 
   phase_P1_E_time_BC_ARG_adonis_df, 
   phase_P1_EA_time_BC_ARG_adonis_df, 
-  phase_P1_EB_time_BC_ARG_adonis_df, 
+  phase_P1_EB_time_BC_ARG_adonis_df,
+  phase_P1_EC_time_BC_ARG_adonis_df,
   phase_P1_P_time_BC_ARG_adonis_df, 
   phase_P1_PA_time_BC_ARG_adonis_df,
   phase_P1_PB_time_BC_ARG_adonis_df,
@@ -22496,6 +23231,7 @@ stable2.2 <- bind_rows(
   phase_P1_E_time_aitch_ARG_adonis_df, 
   phase_P1_EA_time_aitch_ARG_adonis_df, 
   phase_P1_EB_time_aitch_ARG_adonis_df, 
+  phase_P1_EC_time_aitch_ARG_adonis_df,
   phase_P1_P_time_aitch_ARG_adonis_df, 
   phase_P1_PA_time_aitch_ARG_adonis_df,
   phase_P1_PB_time_aitch_ARG_adonis_df
