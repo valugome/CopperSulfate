@@ -20114,26 +20114,27 @@ stable6.1
 
 ###RA PLOT METAL RESISTANCE - GROUP LEVEL####
 metals_ARG_classes_all #20 classes related to metal resistance and 204 samples
-unique((data.frame(phyloseq::tax_table(phyloseq_ARG.samples.group.ras.metals)))$Mechanism) #52 mechanisms
-
 #Out of this overall communities object at the group level, select only metal-related resistance classes
-phyloseq_ARG.samples.group.ras.metals <- subset_taxa(
+phyloseq_ARG.samples.group.ra.metals <- subset_taxa(
   phyloseq_ARG.samples.group.ra,
   Class %in% metals_ARG_classes_all)
-phyloseq_ARG.samples.group.ras.metals # 357 groups related to metal resistance (204 samples)
+phyloseq_ARG.samples.group.ra.metals # 357 groups related to metal resistance (204 samples)
+
+unique((data.frame(phyloseq::tax_table(phyloseq_ARG.samples.group.ra.metals)))$Mechanism) #52 mechanisms
+
 
 #Merge low abundance groups into one
-phyloseq_ARG.samples.group.ras.metals_filt <- merge_low_abundance_ARG_ra(phyloseq_ARG.samples.group.ras.metals,
+phyloseq_ARG.samples.group.ra.metals_filt <- merge_low_abundance_ARG_ra(phyloseq_ARG.samples.group.ra.metals,
                                                                          "Enclosure",
                                                                          level = "Group",
                                                                          threshold = 0.1)
-phyloseq_ARG.samples.group.ras.metals_filt #22 groups with mean RA above 0.2%
+phyloseq_ARG.samples.group.ra.metals_filt #22 groups with mean RA above 0.2%
 
 #Melt to plot 
-phyloseq_ARG.samples.group.ras.metals_filt.melt <- psmelt(phyloseq_ARG.samples.group.ras.metals_filt)
+phyloseq_ARG.samples.group.ra.metals_filt.melt <- psmelt(phyloseq_ARG.samples.group.ra.metals_filt)
 
 ##Factoring the Group column so that they are ordered by Type, Class, Mechanism
-resistome_group_levels_metals_df <- phyloseq_ARG.samples.group.ras.metals_filt.melt %>%
+resistome_group_levels_metals_df <- phyloseq_ARG.samples.group.ra.metals_filt.melt %>%
   mutate(last_rank = case_when(
     grepl("Others", Group, ignore.case = TRUE) ~ 1,
     TRUE ~ 0
@@ -20148,13 +20149,13 @@ resistome_group_levels_metals <- resistome_group_levels_metals_df%>%
 resistome_group_levels_metals
 
 #Apply Group levels
-phyloseq_ARG.samples.group.ras.metals_filt.melt$Group <- 
-  factor(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group, 
+phyloseq_ARG.samples.group.ra.metals_filt.melt$Group <- 
+  factor(phyloseq_ARG.samples.group.ra.metals_filt.melt$Group, 
          levels = resistome_group_levels_metals)
-levels(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group) ##Ok
+levels(phyloseq_ARG.samples.group.ra.metals_filt.melt$Group) ##Ok
 
 #If too many classes for the legend, filter how many to include:
-top_resistome_groups_metals <- top_taxa_legend(phyloseq_ARG.samples.group.ras.metals_filt.melt,
+top_resistome_groups_metals <- top_taxa_legend(phyloseq_ARG.samples.group.ra.metals_filt.melt,
                                                taxlevel = "Group",
                                                n = 10)
 top_resistome_groups_metals
@@ -20164,13 +20165,13 @@ top_resistome_groups_metals
 
 #Color palette
 set.seed(106)
-palette_metals_groups <- distinctColorPalette(length(unique(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group)))
-metals_groups_names <- unique(phyloseq_ARG.samples.group.ras.metals_filt.melt$Group)# Create a named vector for the palette, where the names correspond to phlyum names
+palette_metals_groups <- distinctColorPalette(length(unique(phyloseq_ARG.samples.group.ra.metals_filt.melt$Group)))
+metals_groups_names <- unique(phyloseq_ARG.samples.group.ra.metals_filt.melt$Group)# Create a named vector for the palette, where the names correspond to phlyum names
 palette_metals_groups <- setNames((palette_metals_groups)[1:length(palette_metals_groups)], metals_groups_names)
 palette_metals_groups$"Others <0.1% RA" <- "grey95"
 palette_metals_groups$"DNAK" <- "olivedrab"
 #Plot  
-RA_resistome_metal_groups_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ras.metals_filt.melt,
+RA_resistome_metal_groups_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ra.metals_filt.melt,
                                                  aes(x=factor(Date_num), y= Abundance, fill = Group)) +
   labs(y= "Relative Abundance (%)", x = "Days") +
   facet_grid(~Enclosure, 
