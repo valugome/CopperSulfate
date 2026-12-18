@@ -55,7 +55,8 @@ cran_pkgs = c(
   "MiRKAT",
   "ggtext", "ggnewscale", "rstatix", "ggrepel", "ggh4x", "svglite",
   "writexl", "paletteer", "lme4", "lmerTest", "car", "emmeans", 'rmcorr','ppcor',
-  "Polychrome", "colorspace", "devtools", "remotes", 'pals', 'RColorBrewer', 'patchwork'
+  "Polychrome", "colorspace", "devtools", "remotes", 
+  'pals', 'RColorBrewer', 'patchwork'
 )
 #BioConductor
 bioc_pkgs = c(
@@ -1222,11 +1223,19 @@ phyloseq.samples.nitrifiers_H21 <- prune_taxa(taxa_sums(phyloseq.samples.nitrifi
                                               phyloseq.samples.nitrifiers_H21)
 phyloseq.samples.nitrifiers_H21 # 1686 taxa and 87 samples
 
+#Relative abundances
+phyloseq.samples.nitrifiers_H21.ra <- transform_sample_counts(phyloseq.samples.nitrifiers_H21, 
+                                                              function(x) x/sum(x)*100)
+
 #####P1 - Established system####
 phyloseq.samples.nitrifiers_P1 <- subset_samples(phyloseq.samples.nitrifiers, Enclosure == "P1")
 phyloseq.samples.nitrifiers_P1 <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1) > 0, 
                                              phyloseq.samples.nitrifiers_P1)
 phyloseq.samples.nitrifiers_P1 # 1685 taxa and 87 samples
+
+#Relative abundances
+phyloseq.samples.nitrifiers_P1.ra <- transform_sample_counts(phyloseq.samples.nitrifiers_P1, 
+                                                              function(x) x/sum(x)*100)
 
 
 #####Sample sums
@@ -4676,15 +4685,17 @@ palette_nitrifiers_only_species$'Others <0.6% RA' <- "grey95"
 palette_nitrifiers_only_species$'unclassified Nitrosopumilaceae' <- "#420017"
 
 #Italicized labels (markdown, br is for new line)
-nitrifiers_genus_level_italic_labels <- c(
+nitrifiers_species_level_italic_labels <- c(
   "Nitrosopumilus maritimus" = "*Nitrosopumilus* maritimus", 
   "Nitrosopumilus sp000746765" = "*Nitrosopumilus* sp000746765", 
+  "Nitrosopumilus sp006740685" = "*Nitrosopumilus* sp006740685", 
   "Nitrosopumilus sp028278985" = "*Nitrosopumilus* sp028278985", 
   "Nitrosopumilus sp965262695" = "*Nitrosopumilus* sp965262695", 
   "Nitrosopumilus sp965263415" = "*Nitrosopumilus* sp965263415",
   "unclassified Nitrosopumilaceae" = "unclassified Nitrosopumilaceae",
   "unclassified Nitrosopumilus" = "unclassified *Nitrosopumilus*",
   "Nitrosomonas sp021604405" = "*Nitrosomonas* sp021604405",
+  "Nitrospira_D sp965223535" = "*Nitrospira_D* sp965223535",
   "Nitrospira_D sp965223625" = "*Nitrospira* D sp965223625", 
   "Others <0.6% RA" = "Others <0.6% RA"
 )
@@ -4718,7 +4729,7 @@ RA_nitrifiers_only_species.plot <- ggplot(phyloseq.samples.nitrifiers.ra.species
   scale_fill_manual(
     values = palette_nitrifiers_only_species,
     breaks = top_nitrifying_species_only,
-    labels = nitrifiers_genus_level_italic_labels,
+    labels = nitrifiers_species_level_italic_labels,
     #labels = function(x) str_wrap(x, width = 20),
     drop = FALSE
   )+
@@ -11777,725 +11788,725 @@ stable2.1 <- bind_rows(
 stable2.1
 
 #BETA DIV#####
-##BC DISTANCES TO MEAN OF NITRIFYING COMMUNITY AFTER FIRST EXPOSURE TO COPPER########
-###Using just the nitrifier community composition (RA based on just nitrifiers)########
-####NAIVE SYSTEM#####
-#Do phases differ in degree of convergence to E2?##
-#Only naive system samples
-phyloseq.samples.nitrifiers_H21 #1686 taxa and 87 samples from the naive system
-phyloseq.samples.nitrifiers_H21.metadata <- data.frame(phyloseq.samples.nitrifiers_H21@sam_data) #metadata
-
-#Get RA
-phyloseq.samples.nitrifiers_H21.ra #1686 taxa and 87 samples
-
-#Get the mean community composition of nitrifiers during E2
-phyloseq.samples.nitrifiers_H21.ra_phase_E2 <- subset_samples(phyloseq.samples.nitrifiers_H21.ra,
-                                                              Date_num_phase_abbrv == "E2")
-# phyloseq.samples.nitrifiers_H21.ra_phase_E2 <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_H21.ra_phase_E2) > 0,
-#                                                           phyloseq.samples.nitrifiers_H21.ra_phase_E2) #Not pruning taxa, want to keep all 1686 even if they are 0 in E2
-phyloseq.samples.nitrifiers_H21.ra_phase_E2 #1686 taxa and 19 samples
-
-#Get mean RA composition of E2
-H21_E2_mean_nitrifier_composition_RA <- rowMeans(phyloseq.samples.nitrifiers_H21.ra_phase_E2@otu_table)
-
-#Add it to the RA otu table as a named row
-phyloseq.samples.nitrifiers_H21.ra_plus_ref_E2 <- rbind(
-  as.matrix(t(phyloseq.samples.nitrifiers_H21.ra@otu_table)),
-  E2_reference = H21_E2_mean_nitrifier_composition_RA
-)
-
-#Bray-Curtis, then pull out distances to the E2 mean
-BC_nitrifiers_H21_distance <- as.matrix(
-  vegdist(phyloseq.samples.nitrifiers_H21.ra_plus_ref_E2, method = "bray"))
-
-BC_nitrifiers_H21_distance_to_E2 <-
-  BC_nitrifiers_H21_distance[sample_names(phyloseq.samples.nitrifiers_H21.ra), "E2_reference"]
-
-#Make into dataframe
-BC_nitrifiers_H21_distance_to_E2_df <- data.frame(
-  SampleID = names(BC_nitrifiers_H21_distance_to_E2),
-  BC_to_E2 = as.numeric(BC_nitrifiers_H21_distance_to_E2)
-)
-#Merge with metadata
-BC_nitrifiers_H21_distance_to_E2_metadata_df <- left_join(BC_nitrifiers_H21_distance_to_E2_df, 
-                                                          phyloseq.samples.nitrifiers_H21.metadata, 
-                                                          by = "SampleID")
-BC_nitrifiers_H21_distance_to_E2_metadata_df
-
-#Omnibus test (Kruskal)
-BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  kruskal_test(BC_to_E2 ~ Date_num_phase_abbrv)
-# .y.          n statistic    df     p method        
-# BC_to_E2    68      6.62     4 0.157 Kruskal-Wallis
-
-#Wilcox Test
-BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  pairwise_wilcox_test(
-    BC_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(BC_to_E2 ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
-
-#Reorder factor on dataframe
-BC_nitrifiers_H21_distance_to_E2_metadata_df_plot <- 
-  BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_h21_bc))
-
-#Keep only comparisons in chronological order
-BC_nitrifiers_H21_distance_to_E2_metadata_stat_test <- 
-  BC_nitrifiers_H21_distance_to_E2_metadata_df_plot %>%
-  pairwise_wilcox_test(
-    BC_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E1"),
-      c("E1", "T2"),
-      c("T2", "T3")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-BC_nitrifiers_H21_distance_to_E2_metadata_stat_test
-
-#Plot
-BC_nitrifiers_distance_to_E2_H21_boxplot <- ggplot(BC_nitrifiers_H21_distance_to_E2_metadata_df_plot,
-                                                   aes(x = Date_num_phase_abbrv, 
-                                                       y= BC_to_E2, 
-                                                       color = Date_num_phase_abbrv, 
-                                                       fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "BC Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 5, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3, 
-               outlier.shape = NA) +
-  scale_fill_manual(values = naive_phase_palette)+
-  scale_color_manual(values = naive_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(BC_nitrifiers_H21_distance_to_E2_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-BC_nitrifiers_distance_to_E2_H21_boxplot
-
-####ESTABLISHED SYSTEM######
-#Only established system samples
-phyloseq.samples.nitrifiers_P1 #1685 taxa and 117 samples from the established system
-phyloseq.samples.nitrifiers_P1.metadata <- data.frame(phyloseq.samples.nitrifiers_P1@sam_data) #metadata
-
-#Get RA
-phyloseq.samples.nitrifiers_P1.ra #1685 taxa and 117 samples 
-
-#Get the mean community composition of nitrifiers during P
-phyloseq.samples.nitrifiers_P1.ra_phase_P <- subset_samples(phyloseq.samples.nitrifiers_P1.ra,
-                                                            Date_num_phase_abbrv == "P")
-# phyloseq.samples.nitrifiers_P1.ra_phase_P <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1.ra_phase_P) > 0,
-#                                                           phyloseq.samples.nitrifiers_P1.ra_phase_P) #Not pruning taxa, want to keep all 1685 even if they are 0 in P
-phyloseq.samples.nitrifiers_P1.ra_phase_P #1685 taxa and 24 samples
-P1_P_mean_nitrifier_composition_RA <- rowMeans(phyloseq.samples.nitrifiers_P1.ra_phase_P@otu_table)
-
-#Add the mean to the RA otu table as a named row
-phyloseq.samples.nitrifiers_P1.ra_plus_ref_P <- rbind(
-  as.matrix(t(phyloseq.samples.nitrifiers_P1.ra@otu_table)),
-  P_reference = P1_P_mean_nitrifier_composition_RA
-)
-dim(phyloseq.samples.nitrifiers_P1.ra_plus_ref_P) #should be 118 x 1685
-
-#Bray-Curtis, then pull out distances to the P mean
-BC_nitrifiers_P1_distance <- as.matrix(
-  vegdist(phyloseq.samples.nitrifiers_P1.ra_plus_ref_P, method = "bray"))
-
-BC_nitrifiers_P1_distance_to_P <-
-  BC_nitrifiers_P1_distance[sample_names(phyloseq.samples.nitrifiers_P1.ra), "P_reference"]
-BC_nitrifiers_P1_distance_to_P
-
-#Make into dataframe
-BC_nitrifiers_P1_distance_to_P_df <- data.frame(
-  SampleID = names(BC_nitrifiers_P1_distance_to_P),
-  BC_to_P = as.numeric(BC_nitrifiers_P1_distance_to_P)
-)
-#Merge with metadata
-BC_nitrifiers_P1_distance_to_P_metadata_df <- merge(BC_nitrifiers_P1_distance_to_P_df, 
-                                                    phyloseq.samples.nitrifiers_P1.metadata, 
-                                                    by = "SampleID")
-BC_nitrifiers_P1_distance_to_P_metadata_df
-
-#Omnibus test
-BC_nitrifiers_P1_distance_to_P_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  kruskal_test(BC_to_P ~ Date_num_phase_abbrv) 
-# .y.         n statistic    df        p method        
-# BC_to_P    93      14.0     2 0.000923 Kruskal-Wallis
-
-#Wilcox Test
-BC_nitrifiers_P1_distance_to_P_metadata_df %>%
-  pairwise_wilcox_test(
-    BC_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(BC_to_P ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
-
-#Reorder factor on dataframe
-BC_nitrifiers_P1_distance_to_P_metadata_df_plot <- 
-  BC_nitrifiers_P1_distance_to_P_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_p1_bc))
-
-#Keep only comparisons in chronological order
-BC_nitrifiers_P1_distance_to_P_metadata_stat_test <- 
-  BC_nitrifiers_P1_distance_to_P_metadata_df %>%
-  pairwise_wilcox_test(
-    BC_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-BC_nitrifiers_P1_distance_to_P_metadata_stat_test
-
-
-#Plot
-BC_nitrifiers_distance_to_P_P1_boxplot <- ggplot(BC_nitrifiers_P1_distance_to_P_metadata_df_plot,
-                                                 aes(x = Date_num_phase_abbrv, 
-                                                     y= BC_to_P, 
-                                                     color = Date_num_phase_abbrv, 
-                                                     fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "BC Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 5, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3, 
-               outlier.shape = NA) +
-  scale_fill_manual(values = established_phase_palette)+
-  scale_color_manual(values = established_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(BC_nitrifiers_P1_distance_to_P_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-BC_nitrifiers_distance_to_P_P1_boxplot
-
-
-###Using RA of nitrifiers within the overall community#####
-####NAIVE SYSTEM#####
-#Do phases differ in degree of convergence to E2?##
-phyloseq.samples.species.ra.nitrifiers #nitrifying taxa, RA within the overall community
-phyloseq.samples.species.ra.nitrifiers.metadata <- data.frame(phyloseq.samples.species.ra.nitrifiers@sam_data) #metadata
-
-#Only naive system samples
-phyloseq.samples.species.ra.nitrifiers_H21 <- subset_samples(phyloseq.samples.species.ra.nitrifiers,
-                                                             Enclosure == "H21")
-phyloseq.samples.species.ra.nitrifiers_H21 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_H21) > 0,
-                                                         phyloseq.samples.species.ra.nitrifiers_H21) 
-#Get the mean community composition of nitrifiers during E2
-phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 <- subset_samples(phyloseq.samples.species.ra.nitrifiers_H21,
-                                                                      Date_num_phase_abbrv == "E2")
-phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 #1686 taxa and 19 samples
-# phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_H21_phase_E2) > 0,
-#                                              phyloseq.samples.species.ra.nitrifiers_H21_phase_E2) #Not pruning the taxa sums that are O in E2, will use them for the distance calculations
-H21_E2_mean_nitrifier_overall_composition_RA <- rowMeans(phyloseq.samples.species.ra.nitrifiers_H21_phase_E2@otu_table)
-
-#Add the mean to the RA otu table as a named row
-phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2 <- rbind(
-  as.matrix(t(phyloseq.samples.species.ra.nitrifiers_H21@otu_table)),
-  E2_reference = H21_E2_mean_nitrifier_overall_composition_RA
-)
-dim(phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2) #should be 88 rows x 1686 
-
-#Bray-Curtis, then pull out distances to the E2 mean
-BC_nitrifiers_overall_H21_distance <- as.matrix(
-  vegdist(phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2, method = "bray"))
-
-BC_nitrifiers_overall_H21_distance_to_E2 <-
-  BC_nitrifiers_overall_H21_distance[sample_names(phyloseq.samples.species.ra.nitrifiers_H21), "E2_reference"]
-BC_nitrifiers_overall_H21_distance_to_E2
-
-#Make into dataframe
-BC_nitrifiers_overall_H21_distance_to_E2_df <- data.frame(
-  SampleID = names(BC_nitrifiers_overall_H21_distance_to_E2),
-  BC_to_E2 = as.numeric(BC_nitrifiers_overall_H21_distance_to_E2)
-)
-#Merge with metadata
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_df <- left_join(BC_nitrifiers_overall_H21_distance_to_E2_df, 
-                                                                  phyloseq.samples.species.ra.nitrifiers.metadata, 
-                                                                  by = "SampleID")
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_df
-
-#Omnibus test (Kruskal)
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  kruskal_test(BC_to_E2 ~ Date_num_phase_abbrv)
-# .y.          n statistic    df        p method        
-# BC_to_E2    68      19.3     4 0.000682 Kruskal-Wallis
-
-#Wilcox Test
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
-  pairwise_wilcox_test(
-    BC_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(BC_to_E2 ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
-
-#Reorder factor on dataframe
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot <- 
-  BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_h21_bc))
-
-#Keep only comparisons in chronological order
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test <- 
-  BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot %>%
-  pairwise_wilcox_test(
-    BC_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E1"),
-      c("E1", "T2"),
-      c("T2", "T3")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test
-
-#Plot
-BC_nitrifiers_distance_to_E2_overall_H21_boxplot <- ggplot(BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot,
-                                                           aes(x = Date_num_phase_abbrv, 
-                                                               y= BC_to_E2, 
-                                                               color = Date_num_phase_abbrv, 
-                                                               fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "BC Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 3, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3, 
-               outlier.shape = NA) +
-  scale_fill_manual(values = naive_phase_palette)+
-  scale_color_manual(values = naive_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-BC_nitrifiers_distance_to_E2_overall_H21_boxplot
-
-####ESTABLISHED SYSTEM#####
-#Do phases differ in degree of convergence to P?##
-phyloseq.samples.species.ra.nitrifiers #nitrifying taxa, RA within tne overall community
-phyloseq.samples.species.ra.nitrifiers.metadata <- data.frame(phyloseq.samples.species.ra.nitrifiers@sam_data) #metadata
-
-#Only established system samples
-phyloseq.samples.species.ra.nitrifiers.P1 <- subset_samples(phyloseq.samples.species.ra.nitrifiers,
-                                                            Enclosure == "P1")
-phyloseq.samples.species.ra.nitrifiers.P1 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers.P1) > 0,
-                                                        phyloseq.samples.species.ra.nitrifiers.P1)
-
-#Get the mean community composition of nitrifiers during P
-phyloseq.samples.species.ra.nitrifiers_P1_phase_P <- subset_samples(phyloseq.samples.species.ra.nitrifiers.P1,
-                                                                    Date_num_phase_abbrv == "P")
-# phyloseq.samples.species.ra.nitrifiers_P1_phase_P <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_P1_phase_P) > 0,
-#                                                                            phyloseq.samples.species.ra.nitrifiers_P1_phase_P) #Not pruning the taxa sums that are O in P, including them in the distance calculation
-phyloseq.samples.species.ra.nitrifiers_P1_phase_P #1685 taxa and 24 samples
-P1_P_mean_nitrifier_overall_composition_RA <- rowMeans(phyloseq.samples.species.ra.nitrifiers_P1_phase_P@otu_table)
-
-#Add the mean to the RA otu table as a named row
-phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P <- rbind(
-  as.matrix(t(phyloseq.samples.species.ra.nitrifiers.P1@otu_table)),
-  P_reference = P1_P_mean_nitrifier_overall_composition_RA
-)
-dim(phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P) #should be 118 x 1685
-
-#Bray-Curtis, then pull out distances to the P mean
-BC_nitrifiers_P1_distance_overall <- as.matrix(
-  vegdist(phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P, method = "bray"))
-
-BC_nitrifiers_P1_distance_to_P_overall <-
-  BC_nitrifiers_P1_distance_overall[sample_names(phyloseq.samples.species.ra.nitrifiers.P1), "P_reference"]
-BC_nitrifiers_P1_distance_to_P_overall
-
-#Make into dataframe
-BC_nitrifiers_P1_distance_to_P_overall_df <- data.frame(
-  SampleID = names(BC_nitrifiers_P1_distance_to_P_overall),
-  BC_to_P = as.numeric(BC_nitrifiers_P1_distance_to_P_overall)
-)
-#Merge with metadata
-BC_nitrifiers_P1_distance_to_P_overall_metadata_df <- merge(BC_nitrifiers_P1_distance_to_P_overall_df, 
-                                                            phyloseq.samples.species.ra.nitrifiers.metadata, 
-                                                            by = "SampleID")
-BC_nitrifiers_P1_distance_to_P_overall_metadata_df
-
-
-#Omnibus test
-BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  kruskal_test(BC_to_P ~ Date_num_phase_abbrv) 
-# .y        n statistic    df            p method        
-# BC_to_P    93      33.8     2 0.0000000447 Kruskal-Wallis
-
-#Wilcox Test
-BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
-  pairwise_wilcox_test(
-    BC_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(BC_to_P ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
-
-#Reorder factor on dataframe
-BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot <- 
-  BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_p1_bc))
-
-#Keep only comparisons in chronological order
-BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test <- 
-  BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot %>%
-  pairwise_wilcox_test(
-    BC_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test
-
-#Plot
-BC_nitrifiers_distance_to_P_overall_P1_boxplot <- ggplot(BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot,
-                                                         aes(x = Date_num_phase_abbrv, 
-                                                             y= BC_to_P, 
-                                                             color = Date_num_phase_abbrv, 
-                                                             fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "BC Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 3, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3,
-               outlier.shape = NA) +
-  scale_fill_manual(values = established_phase_palette)+
-  scale_color_manual(values = established_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-BC_nitrifiers_distance_to_P_overall_P1_boxplot
-
-##AITCHISON DISTANCES TO MEAN OF NITRIFYING COMMUNITY AFTER FIRST EXPOSURE TO COPPER########
-###Using just the nitrifier community composition (RA based on just nitrifiers)########
-####NAIVE SYSTEM#####
-#Do phases differ in degree of convergence to E2?##
-
-#First transform to CLR
-phyloseq.samples.nitrifiers_H21.clr <- microbiome::transform(phyloseq.samples.nitrifiers_H21, "clr")
-phyloseq.samples.nitrifiers_H21.clr #1686 taxa and 87 samples 
-sample_sums(phyloseq.samples.nitrifiers_H21.clr)
-
-#Make a matrix of taxa CLR transformed, samples as rows
-phyloseq.samples.nitrifiers_H21.clr.mat <- as.matrix(t(otu_table(phyloseq.samples.nitrifiers_H21.clr)))
-
-#Calculate mean of E2 CLR distances 
-phyloseq.samples.nitrifiers_H21.clr_E2 <- subset_samples(phyloseq.samples.nitrifiers_H21.clr,
-                                                         Date_num_phase_abbrv == "E2")
-phyloseq.samples.nitrifiers_H21.clr_E2 #1686 taxa and 19 samples
-H21_centroid_clr_E2_nitrifier_composition <- rowMeans(data.frame(otu_table(phyloseq.samples.nitrifiers_H21.clr_E2)))
-
-#Add the mean composition as a row (ALL 87 samples + the E2 mean as a named row)
-phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2 <- rbind(
-  phyloseq.samples.nitrifiers_H21.clr.mat,
-  E2_reference = H21_centroid_clr_E2_nitrifier_composition
-)
-dim(phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2) #OK, 88 x 1686
-
-#Calculate all distances 
-Aitchison_nitrifiers_H21_distances_mat <- 
-  as.matrix(dist(phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2, method = "euclidean"))
-
-#Distance just to E2
-Aitchison_nitrifiers_H21_distance_to_E2 <-
-  Aitchison_nitrifiers_H21_distances_mat[sample_names(phyloseq.samples.nitrifiers_H21), "E2_reference"]
-Aitchison_nitrifiers_H21_distance_to_E2
-
-#Make into dataframe
-Aitchison_nitrifiers_H21_distance_to_E2_df <- data.frame(
-  SampleID = names(Aitchison_nitrifiers_H21_distance_to_E2),
-  AITCH_to_E2 = as.numeric(Aitchison_nitrifiers_H21_distance_to_E2)
-)
-
-#Merge with metadata
-AITCH_nitrifiers_H21_distance_to_E2_metadata_df <- left_join(Aitchison_nitrifiers_H21_distance_to_E2_df, 
-                                                             phyloseq.samples.nitrifiers_H21.metadata, 
-                                                             by = "SampleID")
-AITCH_nitrifiers_H21_distance_to_E2_metadata_df
-
-#Omnibus test (Kruskal)
-AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  kruskal_test(AITCH_to_E2 ~ Date_num_phase_abbrv)
-#  .y.             n statistic    df          p method        
-# AITCH_to_E2    68      29.0     4 0.00000785 Kruskal-Wallis
-
-#Wilcox Test
-AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  pairwise_wilcox_test(
-    AITCH_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(AITCH_to_E2 ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
-
-#Reorder factor on dataframe
-AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot <- 
-  AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
-  filter(Date_num_phase_abbrv != "E2") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_h21_bc))
-
-#Keep only comparisons in chronological order
-AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test <- 
-  AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot %>%
-  pairwise_wilcox_test(
-    AITCH_to_E2 ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E1"),
-      c("E1", "T2"),
-      c("T2", "T3")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test
-
-#Plot
-AITCH_nitrifiers_distance_to_E2_H21_boxplot <- ggplot(AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot,
-                                                      aes(x = Date_num_phase_abbrv, 
-                                                          y= AITCH_to_E2, 
-                                                          color = Date_num_phase_abbrv, 
-                                                          fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "Aitchison Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 5, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3, 
-               outlier.shape = NA) +
-  scale_fill_manual(values = naive_phase_palette)+
-  scale_color_manual(values = naive_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-AITCH_nitrifiers_distance_to_E2_H21_boxplot
-
-####ESTABLISHED SYSTEM######
-#First transform to CLR
-phyloseq.samples.nitrifiers_P1.clr <- microbiome::transform(phyloseq.samples.nitrifiers_P1, "clr")
-phyloseq.samples.nitrifiers_P1.clr #1685 taxa and 117 samples 
-sample_sums(phyloseq.samples.nitrifiers_P1.clr)
-
-#Make a matrix of taxa CLR transformed, samples as rows
-phyloseq.samples.nitrifiers_P1.clr.mat <- as.matrix(t(otu_table(phyloseq.samples.nitrifiers_P1.clr)))
-
-#Calculate mean of P CLR distances 
-phyloseq.samples.nitrifiers_P1.clr_P <- subset_samples(phyloseq.samples.nitrifiers_P1.clr,
-                                                       Date_num_phase_abbrv == "P")
-phyloseq.samples.nitrifiers_P1.clr_P #1685 taxa and 24 samples
-P1_centroid_clr_P_nitrifier_composition <- rowMeans(data.frame(otu_table(phyloseq.samples.nitrifiers_P1.clr_P)))
-
-#Add the mean composition as a row (ALL 117 samples + the P mean as a named row)
-phyloseq.samples.nitrifiers_P1.clr_plus_ref_P <- rbind(
-  phyloseq.samples.nitrifiers_P1.clr.mat,
-  P_reference = P1_centroid_clr_P_nitrifier_composition
-)
-dim(phyloseq.samples.nitrifiers_P1.clr_plus_ref_P) #OK, 118 x 1685
-
-#Calculate all distances 
-Aitchison_nitrifiers_P1_distances_mat <- 
-  as.matrix(dist(phyloseq.samples.nitrifiers_P1.clr_plus_ref_P, method = "euclidean"))
-
-#Distance just to P
-Aitchison_nitrifiers_P1_distance_to_P <-
-  Aitchison_nitrifiers_P1_distances_mat[sample_names(phyloseq.samples.nitrifiers_P1), "P_reference"]
-Aitchison_nitrifiers_P1_distance_to_P
-
-#Make into dataframe
-Aitchison_nitrifiers_P1_distance_to_P_df <- data.frame(
-  SampleID = names(Aitchison_nitrifiers_P1_distance_to_P),
-  AITCH_to_P = as.numeric(Aitchison_nitrifiers_P1_distance_to_P)
-)
-
-#Merge with metadata
-AITCH_nitrifiers_P1_distance_to_P_metadata_df <- left_join(Aitchison_nitrifiers_P1_distance_to_P_df, 
-                                                           phyloseq.samples.nitrifiers_P1.metadata, 
-                                                           by = "SampleID")
-AITCH_nitrifiers_P1_distance_to_P_metadata_df
-
-#Omnibus test (P excluded, see below)
-AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  kruskal_test(AITCH_to_P ~ Date_num_phase_abbrv) 
-# .y.            n statistic    df           p method        
-# AITCH_to_P    93      30.7     2 0.000000216 Kruskal-Wallis
-
-#Wilcox Test
-AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
-  pairwise_wilcox_test(
-    AITCH_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH"
-  ) 
-# wilcox_effsize(AITCH_to_P ~ Date_num_phase_abbrv)
-
-#Reorder for plot
-phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
-
-#Reorder factor on dataframe
-AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot <- 
-  AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
-  filter(Date_num_phase_abbrv != "P") %>%
-  mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
-                                       levels = phase_order_for_plot_p1_bc))
-
-#Keep only comparisons in chronological order
-AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test <- 
-  AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot %>%
-  pairwise_wilcox_test(
-    AITCH_to_P ~ Date_num_phase_abbrv,
-    p.adjust.method = "BH",
-    comparisons = list(
-      c("L", "T1"),
-      c("T1", "E")
-    )
-  ) %>%
-  add_xy_position(x = "Date_num_phase_abbrv")
-AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test
-
-#Plot
-AITCH_nitrifiers_distance_to_P_P1_boxplot <- ggplot(AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot,
-                                                    aes(x = Date_num_phase_abbrv, 
-                                                        y= AITCH_to_P, 
-                                                        color = Date_num_phase_abbrv, 
-                                                        fill = Date_num_phase_abbrv)) +
-  theme_bw() +
-  labs(x = "Phase", 
-       y = "Aitchison Distance",
-       color = "Phase", 
-       fill = "Phase") +
-  geom_jitter(size = 5, shape = 18, 
-              alpha = 0.8, width = 0.2) +
-  geom_boxplot(alpha = 0.3, 
-               outlier.shape = NA) +
-  scale_fill_manual(values = established_phase_palette)+
-  scale_color_manual(values = established_phase_palette)+
-  scale_y_continuous(expand= c(0.03,0,0.1,0)) +
-  theme(
-    legend.position = "none",
-    # legend.text = element_text(size = 20),
-    # legend.title = element_text(size = 22, face = "bold"),
-    panel.border = element_rect(colour = "black", linewidth= 1),
-    strip.background = element_rect(fill = "black"),
-    plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
-    axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
-    axis.title.x = element_blank(),
-    axis.text = element_text(colour = "black", size = 28),
-    axis.ticks = element_line(colour = "black", linewidth = 0.5))+
-  stat_pvalue_manual(AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test, 
-                     label = "p.adj.signif", 
-                     label.size = 10,
-                     hide.ns = T)
-AITCH_nitrifiers_distance_to_P_P1_boxplot
+# ##BC DISTANCES TO MEAN OF NITRIFYING COMMUNITY AFTER FIRST EXPOSURE TO COPPER########
+# ###Using just the nitrifier community composition (RA based on just nitrifiers)########
+# ####NAIVE SYSTEM#####
+# #Do phases differ in degree of convergence to E2?##
+# #Only naive system samples
+# phyloseq.samples.nitrifiers_H21 #1686 taxa and 87 samples from the naive system
+# phyloseq.samples.nitrifiers_H21.metadata <- data.frame(phyloseq.samples.nitrifiers_H21@sam_data) #metadata
+# 
+# #Get RA
+# phyloseq.samples.nitrifiers_H21.ra #1686 taxa and 87 samples
+# 
+# #Get the mean community composition of nitrifiers during E2
+# phyloseq.samples.nitrifiers_H21.ra_phase_E2 <- subset_samples(phyloseq.samples.nitrifiers_H21.ra,
+#                                                               Date_num_phase_abbrv == "E2")
+# # phyloseq.samples.nitrifiers_H21.ra_phase_E2 <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_H21.ra_phase_E2) > 0,
+# #                                                           phyloseq.samples.nitrifiers_H21.ra_phase_E2) #Not pruning taxa, want to keep all 1686 even if they are 0 in E2
+# phyloseq.samples.nitrifiers_H21.ra_phase_E2 #1686 taxa and 19 samples
+# 
+# #Get mean RA composition of E2
+# H21_E2_mean_nitrifier_composition_RA <- rowMeans(phyloseq.samples.nitrifiers_H21.ra_phase_E2@otu_table)
+# 
+# #Add it to the RA otu table as a named row
+# phyloseq.samples.nitrifiers_H21.ra_plus_ref_E2 <- rbind(
+#   as.matrix(t(phyloseq.samples.nitrifiers_H21.ra@otu_table)),
+#   E2_reference = H21_E2_mean_nitrifier_composition_RA
+# )
+# 
+# #Bray-Curtis, then pull out distances to the E2 mean
+# BC_nitrifiers_H21_distance <- as.matrix(
+#   vegdist(phyloseq.samples.nitrifiers_H21.ra_plus_ref_E2, method = "bray"))
+# 
+# BC_nitrifiers_H21_distance_to_E2 <-
+#   BC_nitrifiers_H21_distance[sample_names(phyloseq.samples.nitrifiers_H21.ra), "E2_reference"]
+# 
+# #Make into dataframe
+# BC_nitrifiers_H21_distance_to_E2_df <- data.frame(
+#   SampleID = names(BC_nitrifiers_H21_distance_to_E2),
+#   BC_to_E2 = as.numeric(BC_nitrifiers_H21_distance_to_E2)
+# )
+# #Merge with metadata
+# BC_nitrifiers_H21_distance_to_E2_metadata_df <- left_join(BC_nitrifiers_H21_distance_to_E2_df, 
+#                                                           phyloseq.samples.nitrifiers_H21.metadata, 
+#                                                           by = "SampleID")
+# BC_nitrifiers_H21_distance_to_E2_metadata_df
+# 
+# #Omnibus test (Kruskal)
+# BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   kruskal_test(BC_to_E2 ~ Date_num_phase_abbrv)
+# # .y.          n statistic    df     p method        
+# # BC_to_E2    68      6.62     4 0.157 Kruskal-Wallis
+# 
+# #Wilcox Test
+# BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   pairwise_wilcox_test(
+#     BC_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(BC_to_E2 ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
+# 
+# #Reorder factor on dataframe
+# BC_nitrifiers_H21_distance_to_E2_metadata_df_plot <- 
+#   BC_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_h21_bc))
+# 
+# #Keep only comparisons in chronological order
+# BC_nitrifiers_H21_distance_to_E2_metadata_stat_test <- 
+#   BC_nitrifiers_H21_distance_to_E2_metadata_df_plot %>%
+#   pairwise_wilcox_test(
+#     BC_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E1"),
+#       c("E1", "T2"),
+#       c("T2", "T3")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# BC_nitrifiers_H21_distance_to_E2_metadata_stat_test
+# 
+# #Plot
+# BC_nitrifiers_distance_to_E2_H21_boxplot <- ggplot(BC_nitrifiers_H21_distance_to_E2_metadata_df_plot,
+#                                                    aes(x = Date_num_phase_abbrv, 
+#                                                        y= BC_to_E2, 
+#                                                        color = Date_num_phase_abbrv, 
+#                                                        fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "BC Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 5, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3, 
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = naive_phase_palette)+
+#   scale_color_manual(values = naive_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(BC_nitrifiers_H21_distance_to_E2_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# BC_nitrifiers_distance_to_E2_H21_boxplot
+# 
+# ####ESTABLISHED SYSTEM######
+# #Only established system samples
+# phyloseq.samples.nitrifiers_P1 #1685 taxa and 117 samples from the established system
+# phyloseq.samples.nitrifiers_P1.metadata <- data.frame(phyloseq.samples.nitrifiers_P1@sam_data) #metadata
+# 
+# #Get RA
+# phyloseq.samples.nitrifiers_P1.ra #1685 taxa and 117 samples 
+# 
+# #Get the mean community composition of nitrifiers during P
+# phyloseq.samples.nitrifiers_P1.ra_phase_P <- subset_samples(phyloseq.samples.nitrifiers_P1.ra,
+#                                                             Date_num_phase_abbrv == "P")
+# # phyloseq.samples.nitrifiers_P1.ra_phase_P <- prune_taxa(taxa_sums(phyloseq.samples.nitrifiers_P1.ra_phase_P) > 0,
+# #                                                           phyloseq.samples.nitrifiers_P1.ra_phase_P) #Not pruning taxa, want to keep all 1685 even if they are 0 in P
+# phyloseq.samples.nitrifiers_P1.ra_phase_P #1685 taxa and 24 samples
+# P1_P_mean_nitrifier_composition_RA <- rowMeans(phyloseq.samples.nitrifiers_P1.ra_phase_P@otu_table)
+# 
+# #Add the mean to the RA otu table as a named row
+# phyloseq.samples.nitrifiers_P1.ra_plus_ref_P <- rbind(
+#   as.matrix(t(phyloseq.samples.nitrifiers_P1.ra@otu_table)),
+#   P_reference = P1_P_mean_nitrifier_composition_RA
+# )
+# dim(phyloseq.samples.nitrifiers_P1.ra_plus_ref_P) #should be 118 x 1685
+# 
+# #Bray-Curtis, then pull out distances to the P mean
+# BC_nitrifiers_P1_distance <- as.matrix(
+#   vegdist(phyloseq.samples.nitrifiers_P1.ra_plus_ref_P, method = "bray"))
+# 
+# BC_nitrifiers_P1_distance_to_P <-
+#   BC_nitrifiers_P1_distance[sample_names(phyloseq.samples.nitrifiers_P1.ra), "P_reference"]
+# BC_nitrifiers_P1_distance_to_P
+# 
+# #Make into dataframe
+# BC_nitrifiers_P1_distance_to_P_df <- data.frame(
+#   SampleID = names(BC_nitrifiers_P1_distance_to_P),
+#   BC_to_P = as.numeric(BC_nitrifiers_P1_distance_to_P)
+# )
+# #Merge with metadata
+# BC_nitrifiers_P1_distance_to_P_metadata_df <- merge(BC_nitrifiers_P1_distance_to_P_df, 
+#                                                     phyloseq.samples.nitrifiers_P1.metadata, 
+#                                                     by = "SampleID")
+# BC_nitrifiers_P1_distance_to_P_metadata_df
+# 
+# #Omnibus test
+# BC_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   kruskal_test(BC_to_P ~ Date_num_phase_abbrv) 
+# # .y.         n statistic    df        p method        
+# # BC_to_P    93      14.0     2 0.000923 Kruskal-Wallis
+# 
+# #Wilcox Test
+# BC_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   pairwise_wilcox_test(
+#     BC_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(BC_to_P ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
+# 
+# #Reorder factor on dataframe
+# BC_nitrifiers_P1_distance_to_P_metadata_df_plot <- 
+#   BC_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_p1_bc))
+# 
+# #Keep only comparisons in chronological order
+# BC_nitrifiers_P1_distance_to_P_metadata_stat_test <- 
+#   BC_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   pairwise_wilcox_test(
+#     BC_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# BC_nitrifiers_P1_distance_to_P_metadata_stat_test
+# 
+# 
+# #Plot
+# BC_nitrifiers_distance_to_P_P1_boxplot <- ggplot(BC_nitrifiers_P1_distance_to_P_metadata_df_plot,
+#                                                  aes(x = Date_num_phase_abbrv, 
+#                                                      y= BC_to_P, 
+#                                                      color = Date_num_phase_abbrv, 
+#                                                      fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "BC Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 5, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3, 
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = established_phase_palette)+
+#   scale_color_manual(values = established_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(BC_nitrifiers_P1_distance_to_P_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# BC_nitrifiers_distance_to_P_P1_boxplot
+# 
+# 
+# ###Using RA of nitrifiers within the overall community#####
+# ####NAIVE SYSTEM#####
+# #Do phases differ in degree of convergence to E2?##
+# phyloseq.samples.species.ra.nitrifiers #nitrifying taxa, RA within the overall community
+# phyloseq.samples.species.ra.nitrifiers.metadata <- data.frame(phyloseq.samples.species.ra.nitrifiers@sam_data) #metadata
+# 
+# #Only naive system samples
+# phyloseq.samples.species.ra.nitrifiers_H21 <- subset_samples(phyloseq.samples.species.ra.nitrifiers,
+#                                                              Enclosure == "H21")
+# phyloseq.samples.species.ra.nitrifiers_H21 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_H21) > 0,
+#                                                          phyloseq.samples.species.ra.nitrifiers_H21) 
+# #Get the mean community composition of nitrifiers during E2
+# phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 <- subset_samples(phyloseq.samples.species.ra.nitrifiers_H21,
+#                                                                       Date_num_phase_abbrv == "E2")
+# phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 #1686 taxa and 19 samples
+# # phyloseq.samples.species.ra.nitrifiers_H21_phase_E2 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_H21_phase_E2) > 0,
+# #                                              phyloseq.samples.species.ra.nitrifiers_H21_phase_E2) #Not pruning the taxa sums that are O in E2, will use them for the distance calculations
+# H21_E2_mean_nitrifier_overall_composition_RA <- rowMeans(phyloseq.samples.species.ra.nitrifiers_H21_phase_E2@otu_table)
+# 
+# #Add the mean to the RA otu table as a named row
+# phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2 <- rbind(
+#   as.matrix(t(phyloseq.samples.species.ra.nitrifiers_H21@otu_table)),
+#   E2_reference = H21_E2_mean_nitrifier_overall_composition_RA
+# )
+# dim(phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2) #should be 88 rows x 1686 
+# 
+# #Bray-Curtis, then pull out distances to the E2 mean
+# BC_nitrifiers_overall_H21_distance <- as.matrix(
+#   vegdist(phyloseq.samples.species.ra.nitrifiers_H21_plus_ref_E2, method = "bray"))
+# 
+# BC_nitrifiers_overall_H21_distance_to_E2 <-
+#   BC_nitrifiers_overall_H21_distance[sample_names(phyloseq.samples.species.ra.nitrifiers_H21), "E2_reference"]
+# BC_nitrifiers_overall_H21_distance_to_E2
+# 
+# #Make into dataframe
+# BC_nitrifiers_overall_H21_distance_to_E2_df <- data.frame(
+#   SampleID = names(BC_nitrifiers_overall_H21_distance_to_E2),
+#   BC_to_E2 = as.numeric(BC_nitrifiers_overall_H21_distance_to_E2)
+# )
+# #Merge with metadata
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_df <- left_join(BC_nitrifiers_overall_H21_distance_to_E2_df, 
+#                                                                   phyloseq.samples.species.ra.nitrifiers.metadata, 
+#                                                                   by = "SampleID")
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_df
+# 
+# #Omnibus test (Kruskal)
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   kruskal_test(BC_to_E2 ~ Date_num_phase_abbrv)
+# # .y.          n statistic    df        p method        
+# # BC_to_E2    68      19.3     4 0.000682 Kruskal-Wallis
+# 
+# #Wilcox Test
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
+#   pairwise_wilcox_test(
+#     BC_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(BC_to_E2 ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
+# 
+# #Reorder factor on dataframe
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot <- 
+#   BC_nitrifiers_overall_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_h21_bc))
+# 
+# #Keep only comparisons in chronological order
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test <- 
+#   BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot %>%
+#   pairwise_wilcox_test(
+#     BC_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E1"),
+#       c("E1", "T2"),
+#       c("T2", "T3")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test
+# 
+# #Plot
+# BC_nitrifiers_distance_to_E2_overall_H21_boxplot <- ggplot(BC_nitrifiers_overall_H21_distance_to_E2_metadata_df_plot,
+#                                                            aes(x = Date_num_phase_abbrv, 
+#                                                                y= BC_to_E2, 
+#                                                                color = Date_num_phase_abbrv, 
+#                                                                fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "BC Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 3, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3, 
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = naive_phase_palette)+
+#   scale_color_manual(values = naive_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(BC_nitrifiers_overall_H21_distance_to_E2_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# BC_nitrifiers_distance_to_E2_overall_H21_boxplot
+# 
+# ####ESTABLISHED SYSTEM#####
+# #Do phases differ in degree of convergence to P?##
+# phyloseq.samples.species.ra.nitrifiers #nitrifying taxa, RA within tne overall community
+# phyloseq.samples.species.ra.nitrifiers.metadata <- data.frame(phyloseq.samples.species.ra.nitrifiers@sam_data) #metadata
+# 
+# #Only established system samples
+# phyloseq.samples.species.ra.nitrifiers.P1 <- subset_samples(phyloseq.samples.species.ra.nitrifiers,
+#                                                             Enclosure == "P1")
+# phyloseq.samples.species.ra.nitrifiers.P1 <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers.P1) > 0,
+#                                                         phyloseq.samples.species.ra.nitrifiers.P1)
+# 
+# #Get the mean community composition of nitrifiers during P
+# phyloseq.samples.species.ra.nitrifiers_P1_phase_P <- subset_samples(phyloseq.samples.species.ra.nitrifiers.P1,
+#                                                                     Date_num_phase_abbrv == "P")
+# # phyloseq.samples.species.ra.nitrifiers_P1_phase_P <- prune_taxa(taxa_sums(phyloseq.samples.species.ra.nitrifiers_P1_phase_P) > 0,
+# #                                                                            phyloseq.samples.species.ra.nitrifiers_P1_phase_P) #Not pruning the taxa sums that are O in P, including them in the distance calculation
+# phyloseq.samples.species.ra.nitrifiers_P1_phase_P #1685 taxa and 24 samples
+# P1_P_mean_nitrifier_overall_composition_RA <- rowMeans(phyloseq.samples.species.ra.nitrifiers_P1_phase_P@otu_table)
+# 
+# #Add the mean to the RA otu table as a named row
+# phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P <- rbind(
+#   as.matrix(t(phyloseq.samples.species.ra.nitrifiers.P1@otu_table)),
+#   P_reference = P1_P_mean_nitrifier_overall_composition_RA
+# )
+# dim(phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P) #should be 118 x 1685
+# 
+# #Bray-Curtis, then pull out distances to the P mean
+# BC_nitrifiers_P1_distance_overall <- as.matrix(
+#   vegdist(phyloseq.samples.species.ra.nitrifiers.P1_plus_ref_P, method = "bray"))
+# 
+# BC_nitrifiers_P1_distance_to_P_overall <-
+#   BC_nitrifiers_P1_distance_overall[sample_names(phyloseq.samples.species.ra.nitrifiers.P1), "P_reference"]
+# BC_nitrifiers_P1_distance_to_P_overall
+# 
+# #Make into dataframe
+# BC_nitrifiers_P1_distance_to_P_overall_df <- data.frame(
+#   SampleID = names(BC_nitrifiers_P1_distance_to_P_overall),
+#   BC_to_P = as.numeric(BC_nitrifiers_P1_distance_to_P_overall)
+# )
+# #Merge with metadata
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_df <- merge(BC_nitrifiers_P1_distance_to_P_overall_df, 
+#                                                             phyloseq.samples.species.ra.nitrifiers.metadata, 
+#                                                             by = "SampleID")
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_df
+# 
+# 
+# #Omnibus test
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   kruskal_test(BC_to_P ~ Date_num_phase_abbrv) 
+# # .y        n statistic    df            p method        
+# # BC_to_P    93      33.8     2 0.0000000447 Kruskal-Wallis
+# 
+# #Wilcox Test
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
+#   pairwise_wilcox_test(
+#     BC_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(BC_to_P ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
+# 
+# #Reorder factor on dataframe
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot <- 
+#   BC_nitrifiers_P1_distance_to_P_overall_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_p1_bc))
+# 
+# #Keep only comparisons in chronological order
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test <- 
+#   BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot %>%
+#   pairwise_wilcox_test(
+#     BC_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test
+# 
+# #Plot
+# BC_nitrifiers_distance_to_P_overall_P1_boxplot <- ggplot(BC_nitrifiers_P1_distance_to_P_overall_metadata_df_plot,
+#                                                          aes(x = Date_num_phase_abbrv, 
+#                                                              y= BC_to_P, 
+#                                                              color = Date_num_phase_abbrv, 
+#                                                              fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "BC Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 3, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3,
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = established_phase_palette)+
+#   scale_color_manual(values = established_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(BC_nitrifiers_P1_distance_to_P_overall_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# BC_nitrifiers_distance_to_P_overall_P1_boxplot
+# 
+# ##AITCHISON DISTANCES TO MEAN OF NITRIFYING COMMUNITY AFTER FIRST EXPOSURE TO COPPER########
+# ###Using just the nitrifier community composition (RA based on just nitrifiers)########
+# ####NAIVE SYSTEM#####
+# #Do phases differ in degree of convergence to E2?##
+# 
+# #First transform to CLR
+# phyloseq.samples.nitrifiers_H21.clr <- microbiome::transform(phyloseq.samples.nitrifiers_H21, "clr")
+# phyloseq.samples.nitrifiers_H21.clr #1686 taxa and 87 samples 
+# sample_sums(phyloseq.samples.nitrifiers_H21.clr)
+# 
+# #Make a matrix of taxa CLR transformed, samples as rows
+# phyloseq.samples.nitrifiers_H21.clr.mat <- as.matrix(t(otu_table(phyloseq.samples.nitrifiers_H21.clr)))
+# 
+# #Calculate mean of E2 CLR distances 
+# phyloseq.samples.nitrifiers_H21.clr_E2 <- subset_samples(phyloseq.samples.nitrifiers_H21.clr,
+#                                                          Date_num_phase_abbrv == "E2")
+# phyloseq.samples.nitrifiers_H21.clr_E2 #1686 taxa and 19 samples
+# H21_centroid_clr_E2_nitrifier_composition <- rowMeans(data.frame(otu_table(phyloseq.samples.nitrifiers_H21.clr_E2)))
+# 
+# #Add the mean composition as a row (ALL 87 samples + the E2 mean as a named row)
+# phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2 <- rbind(
+#   phyloseq.samples.nitrifiers_H21.clr.mat,
+#   E2_reference = H21_centroid_clr_E2_nitrifier_composition
+# )
+# dim(phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2) #OK, 88 x 1686
+# 
+# #Calculate all distances 
+# Aitchison_nitrifiers_H21_distances_mat <- 
+#   as.matrix(dist(phyloseq.samples.nitrifiers_H21.clr_plus_ref_E2, method = "euclidean"))
+# 
+# #Distance just to E2
+# Aitchison_nitrifiers_H21_distance_to_E2 <-
+#   Aitchison_nitrifiers_H21_distances_mat[sample_names(phyloseq.samples.nitrifiers_H21), "E2_reference"]
+# Aitchison_nitrifiers_H21_distance_to_E2
+# 
+# #Make into dataframe
+# Aitchison_nitrifiers_H21_distance_to_E2_df <- data.frame(
+#   SampleID = names(Aitchison_nitrifiers_H21_distance_to_E2),
+#   AITCH_to_E2 = as.numeric(Aitchison_nitrifiers_H21_distance_to_E2)
+# )
+# 
+# #Merge with metadata
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_df <- left_join(Aitchison_nitrifiers_H21_distance_to_E2_df, 
+#                                                              phyloseq.samples.nitrifiers_H21.metadata, 
+#                                                              by = "SampleID")
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_df
+# 
+# #Omnibus test (Kruskal)
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   kruskal_test(AITCH_to_E2 ~ Date_num_phase_abbrv)
+# #  .y.             n statistic    df          p method        
+# # AITCH_to_E2    68      29.0     4 0.00000785 Kruskal-Wallis
+# 
+# #Wilcox Test
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   pairwise_wilcox_test(
+#     AITCH_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(AITCH_to_E2 ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_h21_bc <- c("L", "T1", "E1", "T2", "T3")   # chronological, no E2
+# 
+# #Reorder factor on dataframe
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot <- 
+#   AITCH_nitrifiers_H21_distance_to_E2_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "E2") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_h21_bc))
+# 
+# #Keep only comparisons in chronological order
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test <- 
+#   AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot %>%
+#   pairwise_wilcox_test(
+#     AITCH_to_E2 ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E1"),
+#       c("E1", "T2"),
+#       c("T2", "T3")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test
+# 
+# #Plot
+# AITCH_nitrifiers_distance_to_E2_H21_boxplot <- ggplot(AITCH_nitrifiers_H21_distance_to_E2_metadata_df_plot,
+#                                                       aes(x = Date_num_phase_abbrv, 
+#                                                           y= AITCH_to_E2, 
+#                                                           color = Date_num_phase_abbrv, 
+#                                                           fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "Aitchison Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 5, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3, 
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = naive_phase_palette)+
+#   scale_color_manual(values = naive_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(AITCH_nitrifiers_H21_distance_to_E2_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# AITCH_nitrifiers_distance_to_E2_H21_boxplot
+# 
+# ####ESTABLISHED SYSTEM######
+# #First transform to CLR
+# phyloseq.samples.nitrifiers_P1.clr <- microbiome::transform(phyloseq.samples.nitrifiers_P1, "clr")
+# phyloseq.samples.nitrifiers_P1.clr #1685 taxa and 117 samples 
+# sample_sums(phyloseq.samples.nitrifiers_P1.clr)
+# 
+# #Make a matrix of taxa CLR transformed, samples as rows
+# phyloseq.samples.nitrifiers_P1.clr.mat <- as.matrix(t(otu_table(phyloseq.samples.nitrifiers_P1.clr)))
+# 
+# #Calculate mean of P CLR distances 
+# phyloseq.samples.nitrifiers_P1.clr_P <- subset_samples(phyloseq.samples.nitrifiers_P1.clr,
+#                                                        Date_num_phase_abbrv == "P")
+# phyloseq.samples.nitrifiers_P1.clr_P #1685 taxa and 24 samples
+# P1_centroid_clr_P_nitrifier_composition <- rowMeans(data.frame(otu_table(phyloseq.samples.nitrifiers_P1.clr_P)))
+# 
+# #Add the mean composition as a row (ALL 117 samples + the P mean as a named row)
+# phyloseq.samples.nitrifiers_P1.clr_plus_ref_P <- rbind(
+#   phyloseq.samples.nitrifiers_P1.clr.mat,
+#   P_reference = P1_centroid_clr_P_nitrifier_composition
+# )
+# dim(phyloseq.samples.nitrifiers_P1.clr_plus_ref_P) #OK, 118 x 1685
+# 
+# #Calculate all distances 
+# Aitchison_nitrifiers_P1_distances_mat <- 
+#   as.matrix(dist(phyloseq.samples.nitrifiers_P1.clr_plus_ref_P, method = "euclidean"))
+# 
+# #Distance just to P
+# Aitchison_nitrifiers_P1_distance_to_P <-
+#   Aitchison_nitrifiers_P1_distances_mat[sample_names(phyloseq.samples.nitrifiers_P1), "P_reference"]
+# Aitchison_nitrifiers_P1_distance_to_P
+# 
+# #Make into dataframe
+# Aitchison_nitrifiers_P1_distance_to_P_df <- data.frame(
+#   SampleID = names(Aitchison_nitrifiers_P1_distance_to_P),
+#   AITCH_to_P = as.numeric(Aitchison_nitrifiers_P1_distance_to_P)
+# )
+# 
+# #Merge with metadata
+# AITCH_nitrifiers_P1_distance_to_P_metadata_df <- left_join(Aitchison_nitrifiers_P1_distance_to_P_df, 
+#                                                            phyloseq.samples.nitrifiers_P1.metadata, 
+#                                                            by = "SampleID")
+# AITCH_nitrifiers_P1_distance_to_P_metadata_df
+# 
+# #Omnibus test (P excluded, see below)
+# AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   kruskal_test(AITCH_to_P ~ Date_num_phase_abbrv) 
+# # .y.            n statistic    df           p method        
+# # AITCH_to_P    93      30.7     2 0.000000216 Kruskal-Wallis
+# 
+# #Wilcox Test
+# AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   pairwise_wilcox_test(
+#     AITCH_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH"
+#   ) 
+# # wilcox_effsize(AITCH_to_P ~ Date_num_phase_abbrv)
+# 
+# #Reorder for plot
+# phase_order_for_plot_p1_bc <- c("L", "T1", "E")   # chronological, no P
+# 
+# #Reorder factor on dataframe
+# AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot <- 
+#   AITCH_nitrifiers_P1_distance_to_P_metadata_df %>%
+#   filter(Date_num_phase_abbrv != "P") %>%
+#   mutate(Date_num_phase_abbrv = factor(Date_num_phase_abbrv, 
+#                                        levels = phase_order_for_plot_p1_bc))
+# 
+# #Keep only comparisons in chronological order
+# AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test <- 
+#   AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot %>%
+#   pairwise_wilcox_test(
+#     AITCH_to_P ~ Date_num_phase_abbrv,
+#     p.adjust.method = "BH",
+#     comparisons = list(
+#       c("L", "T1"),
+#       c("T1", "E")
+#     )
+#   ) %>%
+#   add_xy_position(x = "Date_num_phase_abbrv")
+# AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test
+# 
+# #Plot
+# AITCH_nitrifiers_distance_to_P_P1_boxplot <- ggplot(AITCH_nitrifiers_P1_distance_to_P_metadata_df_plot,
+#                                                     aes(x = Date_num_phase_abbrv, 
+#                                                         y= AITCH_to_P, 
+#                                                         color = Date_num_phase_abbrv, 
+#                                                         fill = Date_num_phase_abbrv)) +
+#   theme_bw() +
+#   labs(x = "Phase", 
+#        y = "Aitchison Distance",
+#        color = "Phase", 
+#        fill = "Phase") +
+#   geom_jitter(size = 5, shape = 18, 
+#               alpha = 0.8, width = 0.2) +
+#   geom_boxplot(alpha = 0.3, 
+#                outlier.shape = NA) +
+#   scale_fill_manual(values = established_phase_palette)+
+#   scale_color_manual(values = established_phase_palette)+
+#   scale_y_continuous(expand= c(0.03,0,0.1,0)) +
+#   theme(
+#     legend.position = "none",
+#     # legend.text = element_text(size = 20),
+#     # legend.title = element_text(size = 22, face = "bold"),
+#     panel.border = element_rect(colour = "black", linewidth= 1),
+#     strip.background = element_rect(fill = "black"),
+#     plot.margin = margin(t = 10, r = 10, b = 10, l = 10),  # top, right, bottom, left
+#     axis.title.y = element_text(size = 20, colour = "black", face = "bold"),
+#     axis.title.x = element_blank(),
+#     axis.text = element_text(colour = "black", size = 28),
+#     axis.ticks = element_line(colour = "black", linewidth = 0.5))+
+#   stat_pvalue_manual(AITCH_nitrifiers_P1_distance_to_P_metadata_stat_test, 
+#                      label = "p.adj.signif", 
+#                      label.size = 10,
+#                      hide.ns = T)
+# AITCH_nitrifiers_distance_to_P_P1_boxplot
 
 #BETA DIV - ORDINATION - ONLY STABLE PHASE (NAIVE E1 VS E2C, NAIVE EA vs PB)####
 #First, doing imputations to fill Copper levels where they were not measured 
@@ -16102,9 +16113,6 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 ###COMPARING NITRIFYING COMMUNITIES OF E2C (NAIVE SYSTEM) AND PB (ESTABLISHED SYSTEM)######
 #Naive samples (only nitrifying taxa)
 phyloseq.samples.nitrifiers_H21
-#Relative abundances
-phyloseq.samples.nitrifiers_H21.ra <- transform_sample_counts(phyloseq.samples.nitrifiers_H21, 
-                                                              function(x) x/sum(x)*100)
 
 #E2C samples with only nitrifying taxa from naive system (RA)
 phyloseq.samples.nitrifiers_H21.ra_phase_E2C_taxa <- subset_samples(phyloseq.samples.nitrifiers_H21.ra,
@@ -16911,9 +16919,7 @@ DA_H21_E1_E2C_Nitrosopumilus_phase_comparisons
 
 ####Filtering out those species that make up less than 0.1% RA of the nitrifying community########
 any(sample_sums(phyloseq.samples.nitrifiers_H21)== 0) ## no samples with 0 OTUs
-phyloseq.samples.nitrifiers_H21.ra <- transform_sample_counts(phyloseq.samples.nitrifiers_H21, 
-                                                              function(x) x/sum(x)*100)
-phyloseq.samples.nitrifiers_H21.ra #1686 taxa and 87 samples
+phyloseq.samples.nitrifiers_H21.ra #1686 taxa and 87 samples, relative abundance
 sample_sums(phyloseq.samples.nitrifiers_H21.ra) #RA to 100
 
 phyloseq.samples.nitrifiers_H21.ra.filt.DA <- filter_taxa(
@@ -17463,9 +17469,7 @@ DA_P1_Nitrosopumilus_phase_comparisons
 
 ####Filtering out those species that make up less than 0.1% RA of the nitrifying community########
 any(sample_sums(phyloseq.samples.nitrifiers_P1)== 0) ## no samples with 0 OTUs
-phyloseq.samples.nitrifiers_P1.ra <- transform_sample_counts(phyloseq.samples.nitrifiers_P1, 
-                                                             function(x) x/sum(x)*100)
-phyloseq.samples.nitrifiers_P1.ra #1685 taxa and 117 samples
+phyloseq.samples.nitrifiers_P1.ra #1685 taxa and 117 samples (relative abundance)
 sample_sums(phyloseq.samples.nitrifiers_P1.ra) #RA to 100
 
 phyloseq.samples.nitrifiers_P1.ra.filt.DA <- filter_taxa(phyloseq.samples.nitrifiers_P1.ra, function(x) mean(x) > 0.1, TRUE) 
