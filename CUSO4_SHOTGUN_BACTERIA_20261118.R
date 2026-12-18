@@ -20711,15 +20711,10 @@ palette_copper_gene_groups$'Others <0.1% RA' <- "grey95"
 RA_resistome_copper_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ra.copper_filt.melt,
                                            aes(x=factor(Date_num), y= Abundance, fill = Group)) +
   labs(y= "Relative Abundance (%)", x = "Days") +
-  facet_grid(~Enclosure, 
+  facet_grid(~Enclosure,
              scales = "free",
              labeller = as_labeller(c("P1" = "Established",
                                       "H21" = "Naive")))+
-  geom_bar(stat = "summary", color = "black") +
-  scale_y_continuous(expand = c(0.0015,0,0.03,0)) +
-  scale_fill_manual(values = palette_copper_gene_groups,
-                    #breaks = top_resistome_groups_copper,
-                    labels = function(x) str_wrap(x, width = 15)) +
   ggh4x::facetted_pos_scales(
     x = list(
       Enclosure == "H21" ~
@@ -20734,11 +20729,17 @@ RA_resistome_copper_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ra.copper_
           breaks = c("1","53","65","104","141"),
           expand = expansion(mult = c(0.03, 0.03)),
           drop = TRUE
-        )))+
-  guides(fill=guide_legend(title.position="top", ncol = 1))+
+        ))) +
+  geom_bar(stat = "identity", color = "black") +
+  scale_y_continuous(expand = c(0.0015,0,0.03,0)) +
+  scale_fill_manual(values = palette_copper_gene_groups,
+                    #breaks = top_resistome_groups_copper,
+                    labels = function(x) str_wrap(x, width = 15)) +
   theme_bw()+
   theme(
     legend.position = "right",
+    legend.title.position = "top",
+    legend.direction = "vertical",
     # legend.position = c(1.08, 0.5),  # x, y inside plot
     legend.text = element_text(size = 17),
     legend.title = element_text(size = 17, face = "bold"),
@@ -20756,8 +20757,8 @@ RA_resistome_copper_plot_datenum <- ggplot(phyloseq_ARG.samples.group.ra.copper_
                                vjust = 0.5, hjust = 0.5),
     axis.title = element_text(colour = "black", size = 22),
     axis.text.y = element_text(colour = "black", size = 20),
-    axis.ticks = element_line(colour = "black", linewidth = 0.8))
-RA_resistome_copper_plot_datenum 
+    axis.ticks = element_line(colour = "black", linewidth = 0.8)) 
+RA_resistome_copper_plot_datenum
 
 ##FIGURE 1 #####
 #Metadata and alpha diversity measures of overall community
@@ -20798,7 +20799,7 @@ RA_nitrifiers_genus_with_unclassifieds_plot_datenum_1 <- RA_nitrifiers_genus_wit
   theme(
     legend.position = c(1.065, 0.55),  
     legend.title = element_text(size = 21, face = "bold"),
-    legend.text = element_text(size = 18),
+    legend.text = element_markdown(size = 18),
     legend.key.size = unit(0.5, "cm"),
     axis.text.x = element_blank(),
     axis.title.x = element_blank(),
@@ -20810,7 +20811,7 @@ RA_nitrifiers_only_species.plot_1 <- RA_nitrifiers_only_species.plot +
   theme(
     legend.position = c(1.086, 0.5), 
     legend.title = element_text(size = 21, face = "bold"),
-    legend.text = element_text(size = 16),
+    legend.text = element_markdown(size = 16),
     axis.title.y = element_text(size = 20),
     axis.text.y = element_text(size = 20), 
     axis.title.x = element_text(size = 30))
