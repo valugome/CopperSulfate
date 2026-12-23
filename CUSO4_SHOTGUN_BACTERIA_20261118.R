@@ -1530,7 +1530,7 @@ phyloseq.samples.bacteria.phylum.classified.ra <- prune_taxa(
   phyloseq.samples.bacteria.phylum.ra)
 phyloseq.samples.bacteria.phylum.classified.ra ##197 classified Phyla
 
-#Just classified Phyla
+#Just unclassified Phyla
 phyloseq.samples.bacteria.phylum.unclassified.ra <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.phylum.ra)[, "Phylum"]),
   phyloseq.samples.bacteria.phylum.ra)
