@@ -2238,7 +2238,7 @@ alpha_div_wq_date_num_factor_other_metadata <- ggplot(alpha_div_wq_time_long%>%
                                       "Ammonia_mg_L" = "Ammonia\n(mg/L)",
                                       "Temperature_F"= "Temperature (F)",
                                       "Salinity_ppt" = "Salinity (ppt)", 
-                                      "pH_spu" = "pH (spu)"
+                                      "pH_spu" = "pH"
                                       #"Chlorine_mg_L" = "Chlorine (mg/L)",
                                       #"Alkalinity_mg_L" = "Alkalinity (mg/L)"
              )))+
