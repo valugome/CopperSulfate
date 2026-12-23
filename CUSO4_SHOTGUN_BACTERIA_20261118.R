@@ -47,24 +47,30 @@ load_packages <- function(cran_pkgs = character(0),
   message("All packages loaded")
 }
 
-##Packages lists
-#CRAN
-cran_pkgs = c(
-  "tidyverse", "ggplot2", "stringr", "dplyr", "vegan", "cowplot",
-  "ggdendro", "randomcoloR", "ggpubr", "ggsignif", "UpSetR", 'zoo',
-  "MiRKAT",
-  "ggtext", "ggnewscale", "rstatix", "ggrepel", "ggh4x", "svglite",
-  "writexl", "paletteer", "lme4", "lmerTest", "car", "emmeans", 'rmcorr','ppcor',
-  "Polychrome", "colorspace", "devtools", "remotes", 
-  'pals', 'RColorBrewer', 'patchwork'
+## Packages lists
+# CRAN (core analysis, stats, plotting, palettes, I/O)
+cran_pkgs <- c(
+  # Core data wrangling & plotting (bundles ggplot2, dplyr, tidyr, readr, stringr, purrr, tibble, forcats, lubridate)
+  "tidyverse",
+  # Ordination, diversity & stats
+  "vegan", "MiRKAT", "zoo",
+  "lme4", "lmerTest", "car", "emmeans", "rmcorr", "ppcor", "rstatix",
+  # ggplot2 extensions & layout
+  "cowplot", "patchwork", "ggdendro", "ggpubr", "ggsignif",
+  "ggtext", "ggnewscale", "ggrepel", "ggh4x", "UpSetR",
+  # Color palettes & export
+  "RColorBrewer", "colorspace", "pals", "Polychrome", "randomcoloR", "paletteer",
+  "svglite", "writexl"
 )
-#BioConductor
-bioc_pkgs = c(
-  "phyloseq", "metagenomeSeq", "ANCOMBC", "maaslin3",
-  "MicrobiotaProcess", "microbiome"
+
+# Bioconductor
+bioc_pkgs <- c(
+  "phyloseq", "microbiome", "metagenomeSeq", "ANCOMBC", "maaslin3",
+  "MicrobiotaProcess"
 )
-#GitHub
-github_pkgs = c(
+
+# GitHub
+github_pkgs <- c(
   metagMisc      = "vmikk/metagMisc",
   pairwiseAdonis = "pmartinezarbizu/pairwiseAdonis/pairwiseAdonis"
 )
@@ -16665,7 +16671,7 @@ ancom_H21_E1_E2C_phase_nitrifiers
 ##rework our group names so they're shorter and more manageable 
 ancom_H21_E1_E2C_phase_nitrifiers <- ancom_H21_E1_E2C_phase_nitrifiers %>%
   mutate(group= case_when(
-    group == "Date_num_phase_abbrvE1" ~ "E2C vs E1",
+    group == "Date_num_phase_abbrvE1" ~ "E1 vs E2C",
     TRUE ~ group ##keeps original name for groups not specified 
   ))
 ancom_H21_E1_E2C_phase_nitrifiers$group ##Now the group names are shorter and more manageable
@@ -16784,7 +16790,7 @@ taxonomy.H21 <- data.frame(phyloseq::tax_table(phyloseq.samples.nitrifiers_H21))
 
 ##Final edits to put together for plot, keep only nitrifiers
 maaslin_H21_E1_E2C_nitrifiers_results_2 <- maaslin_H21_E1_E2C_nitrifiers_results%>%
-  mutate(group = case_when(value == "E1" ~ "E2C vs E1",))%>%
+  mutate(group = case_when(value == "E1" ~ "E1 vs E2C",))%>%
   rename(pval = pval_individual,
          qval = qval_individual)%>% ##Renaming
   mutate(direction = ifelse(coef > 0, "elevated", "depleted"))%>%
@@ -16815,7 +16821,7 @@ DA_H21_E1_E2C_nitrifiers_plot_MaAslinANCOM.data <-
   ) %>%
   semi_join(DA_intersect_nitrifiers_H21, by = c("group", "Species")) %>%
   mutate(group = factor(group, levels = c(
-    "E2C vs E1"
+    "E1 vs E2C"
   )))
 
 ##BOX PLOTS OF RELATIVE ABUNDANCES (FOR MAASLIN) AND BIAS ADJUSTED ABUNDANCES (FOR ANCOM)
@@ -16824,7 +16830,7 @@ RA_MaaslinAncom_H21_E1_E2C_nitrifiers <- maaslin_H21_E1_E2C_nitrifiers$transform
   rownames_to_column(var = "SampleID")%>%
   pivot_longer(cols = -SampleID, names_to = "OTU", values_to = "logvalue") %>%
   mutate(plot = 'log2(Relative abundances)',
-         group = "E2C vs E1") %>%
+         group = "E1 vs E2C") %>%
   left_join(taxonomy.H21, by = c("OTU"))%>%
   filter(Species %in% intersect(maaslin_H21_E1_E2C_nitrifiers_results_2$Species,
                                 ancom_H21_E1_E2C_phase_nitrifiers$Species))%>%
@@ -16843,7 +16849,7 @@ nitrifiers_H21_E1_E2C_species_log_corr_abn <- ancombc_output_H21_E1_E2C_nitrifie
   left_join(metadata_maaslin_H21%>%rownames_to_column(var="SampleID"), by = "SampleID")%>%
   select(Species, SampleID, logvalue, Date_num_phase_abbrv)%>%
   mutate(plot = 'log(Bias-corrected abundances)',
-         group = "E2C vs E1")
+         group = "E1 vs E2C")
 nitrifiers_H21_E1_E2C_species_log_corr_abn
 
 
@@ -16876,7 +16882,7 @@ DA_H21_E1_E2C_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group     n_DA_species
-# E2C vs E1          246
+# E1 vs E2C          246
 
 #Which species are they? (without RA filtering)
 DA_H21_E1_E2C_all_nitrifying_taxa_phase_comparisons <- DA_H21_E1_E2C_phase_plot_together %>%
@@ -16908,7 +16914,7 @@ DA_H21_E1_E2C_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group     n_DA_species
-# E2C vs E1           112
+# E1 vs E2C           112
 
 #Which Nitrosopumilus species are they? (without RA filtering)
 DA_H21_E1_E2C_Nitrosopumilus_phase_comparisons <- DA_H21_E1_E2C_phase_plot_together %>%
@@ -16936,7 +16942,7 @@ DA_H21_E1_E2C_phase_plot_together_01_RA %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group     n_DA_species
-# E2C vs E1           28
+# E1 vs E2C           28
 
 #How many belonging to Nitrosopumilus
 DA_H21_E1_E2C_phase_plot_together_01_RA %>%
@@ -16945,7 +16951,7 @@ DA_H21_E1_E2C_phase_plot_together_01_RA %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group     n_DA_species
-# E2C vs E1           17
+# E1 vs E2C           17
 
 #Which Nitrosopumilus species are they?
 DA_H21_E1_E2C_Nitrosopumilus_phase_comparisons <- DA_H21_E1_E2C_phase_plot_together_01_RA %>%
@@ -16988,7 +16994,7 @@ taxonomy.H21 <- taxonomy.H21 %>%
 #Taxonomy plot data
 taxonomy_plot_data_H21_E1_E2C <- DA_H21_E1_E2C_phase_plot_together_01_RA %>%
   left_join(taxonomy.H21, by= "Species")%>%
-  filter(group == "E2C vs E1")%>%
+  filter(group == "E1 vs E2C")%>%
   distinct(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   arrange(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   mutate(Species = factor(Species, levels = rev(Species)))%>% ##Since I arranged by family, this is the order I want the genera to show up
@@ -17029,7 +17035,7 @@ DA_H21_E1_E2C_phase_plot_together_01_RA$test <- factor(DA_H21_E1_E2C_phase_plot_
                                                      levels = c("ANCOM-BC",
                                                                 "MaAsLin3"))
 
-#DA plot - Just E2C vs E1
+#DA plot - Just E1 vs E2C
 DA_H21_plot_MaAslinANCOM_E1E2C <-
   ggplot(data=DA_H21_E1_E2C_phase_plot_together_01_RA%>%filter(grepl("abundances", plot)),
          aes(y=Species, 
@@ -17209,7 +17215,7 @@ ancom_P1_phase_nitrifiers
 ##rework our group names so they're shorter and more manageable 
 ancom_P1_phase_nitrifiers <- ancom_P1_phase_nitrifiers %>%
   mutate(group= case_when(
-    group == "Date_num_phase_abbrvEA" ~ "PB vs EA",
+    group == "Date_num_phase_abbrvEA" ~ "EA vs PB",
     TRUE ~ group ##keeps original name for groups not specified 
   ))
 ancom_P1_phase_nitrifiers$group ##Now the group names are shorter and more manageable
@@ -17257,7 +17263,7 @@ ancom_P1_phase_nitrifiers %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-#  PB vs EA          273
+#  EA vs PB          273
 
 
 ###MaAsLin3#######
@@ -17332,7 +17338,7 @@ taxonomy.P1 <- data.frame(phyloseq::tax_table(phyloseq.samples.nitrifiers_P1))%>
 
 ##Final edits to put together for plot.Keep only nitrifiers
 maaslin_P1_nitrifiers_results_2 <- maaslin_P1_nitrifiers_results%>%
-  mutate(group = case_when(value == "EA" ~ "PB vs EA"))%>%
+  mutate(group = case_when(value == "EA" ~ "EA vs PB"))%>%
   rename(pval = pval_individual,
          qval = qval_individual)%>% ##Renaming
   mutate(direction = ifelse(coef > 0, "elevated", "depleted"))%>%
@@ -17370,7 +17376,7 @@ RA_MaaslinAncom_P1_nitrifiers <- maaslin_P1_nitrifiers$transformed_data %>% #tra
   pivot_longer(cols = -SampleID, 
                names_to = "OTU", values_to = "logvalue") %>%
   mutate(plot = 'log2(Relative abundances)', 
-         group = "PB vs EA"
+         group = "EA vs PB"
          ) %>%
   left_join(taxonomy.P1, by = c("OTU"))%>%
   filter(Species %in% intersect(maaslin_P1_nitrifiers_results_2$Species,
@@ -17390,7 +17396,7 @@ nitrifiers_P1_species_log_corr_abn <- ancombc_output_P1_nitrifiers$bias_correct_
   left_join(metadata_maaslin_P1%>%rownames_to_column(var="SampleID"), by = "SampleID")%>%
   select(Species, SampleID, logvalue, Date_num_phase_abbrv)%>%
   mutate(plot = 'log(Bias-corrected abundances)', 
-         group = "PB vs EA")
+         group = "EA vs PB")
 nitrifiers_P1_species_log_corr_abn
 
 #Put together objects to plot DA
@@ -17421,7 +17427,7 @@ DA_P1_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA          200
+# EA vs PB          200
 
 #Which species are they? (without RA filtering)
 DA_P1_all_nitrifying_taxa_phase_comparisons <- DA_P1_phase_plot_together %>%
@@ -17458,7 +17464,7 @@ DA_P1_phase_plot_together %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA          104
+# EA vs PB          104
 
 #Which Nitrosopumilus species are they? (without RA filtering)
 DA_P1_Nitrosopumilus_phase_comparisons <- DA_P1_phase_plot_together %>%
@@ -17484,7 +17490,7 @@ DA_P1_phase_plot_together_01_RA %>%
   distinct(Species) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA           36
+# EA vs PB           36
 
 #How many belonging to Nitrosopumilus
 DA_P1_phase_plot_together_01_RA %>%
@@ -17528,7 +17534,7 @@ taxonomy.P1 <- taxonomy.P1 %>%
 #Taxonomy plot data
 taxonomy_plot_data_P1_EAPB <- DA_P1_phase_plot_together_01_RA %>%
   left_join(taxonomy.P1, by= "Species")%>%
-  filter(group == "PB vs EA")%>%
+  filter(group == "EA vs PB")%>%
   distinct(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   arrange(group, Nitrifying_group, Phylum, Order, Family, Genus, Species) %>%
   mutate(Species = factor(Species, levels = rev(Species)))%>% ##Since I arranged by family, this is the order I want the genera to show up
@@ -17571,7 +17577,7 @@ DA_P1_phase_plot_together_01_RA$test <- factor(DA_P1_phase_plot_together_01_RA$t
                                                   levels = c("ANCOM-BC",
                                                              "MaAsLin3"))
 
-#DA plot - Just PB vs EA
+#DA plot - Just EA vs PB
 DA_P1_plot_MaAslinANCOM_EAPB <-
   ggplot(data=DA_P1_phase_plot_together_01_RA%>%filter(grepl("abundances", plot)),
          aes(y=Species, 
@@ -19585,6 +19591,7 @@ MEGARes_aligned_read_percentages_P1andH21_overtime
 read_counts_overtime <- cowplot::plot_grid(sequencing_depth_P1andH21_overtime +
                                              theme(axis.title.x = element_blank(),
                                                    axis.text.x = element_blank(),
+                                                   strip.text.x = element_text(size = 35),
                                                    axis.title.y = element_text(size = 25)),
                                            kraken2_classified_read_percentages_P1andH21_overtime +
                                              labs(y = "Percentage (%)\nClassified Reads")+
@@ -23247,7 +23254,7 @@ stable2 <- bind_rows(stable2.1,
 write_xlsx(stable2, "SupplementaryTable2.xlsx")
 
 #DIFFERENTIAL ABUNDANCE - RESISTOME GROUPS - COMPARISONS OF ONLY "STABLE" PHASES #######
-##NAIVE SYSTEM - E2C VS E1####
+##NAIVE SYSTEM - E1 vs E2C####
 #For metadata, will use the imputed values (ph, Copper, Salinity, Temperature)
 phyloseq_ARG.samples.group.H21.E1.E2C_metadata <- phyloseq.samples_metadata%>%
   filter(Enclosure == "H21")%>%
@@ -23326,7 +23333,7 @@ ancom_H21_E1_E2C_phase_effluxpumps_and_metals_1
 ##rework our group names so they're shorter and more manageable 
 ancom_H21_E1_E2C_phase_effluxpumps_and_metals_2 <- ancom_H21_E1_E2C_phase_effluxpumps_and_metals_1 %>%
   mutate(group= case_when(
-    group == "Date_num_phase_abbrvE1" ~ "E2C vs E1",
+    group == "Date_num_phase_abbrvE1" ~ "E1 vs E2C",
     TRUE ~ group ##keeps original name for groups not specified 
   ))
 ancom_H21_E1_E2C_phase_effluxpumps_and_metals_2$group ##Now the group names are shorter and more manageable
@@ -23459,7 +23466,7 @@ input_taxonomy.H21_ARG_groups <- data.frame(phyloseq_ARG.samples.group.H21@tax_t
 
 ##Final edits to put together for plot, keep only nitrifiers
 maaslin_H21_E1_E2C_effluxpumps_and_metals_results_2 <- maaslin_H21_E1_E2C_effluxpumps_and_metals_results%>%
-  mutate(group = case_when(value == "E1" ~ "E2C vs E1"))%>%
+  mutate(group = case_when(value == "E1" ~ "E1 vs E2C"))%>%
   rename(pval = pval_individual,
          qval = qval_individual)%>% ##Renaming
   mutate(direction = ifelse(coef > 0, "elevated", "depleted"))%>%
@@ -23490,7 +23497,7 @@ DA_H21_E1_E2C_effluxpumps_and_metals_plot_MaAslinANCOM.data <-
   ) %>%
   semi_join(DA_intersect_effluxpumps_and_metals_H21, by = c("group", "Group")) %>%
   mutate(group = factor(group, levels = c(
-    "E2C vs E1"
+    "E1 vs E2C"
   )))
 
 ##BOX PLOTS OF RELATIVE ABUNDANCES (FOR MAASLIN) AND BIAS ADJUSTED ABUNDANCES (FOR ANCOM)
@@ -23499,7 +23506,7 @@ RA_MaaslinAncom_H21_E1_E2C_effluxpumps_and_metals <- maaslin_H21_E1_E2C_effluxpu
   rownames_to_column(var = "SampleID")%>%
   pivot_longer(cols = -SampleID, names_to = "ARG", values_to = "logvalue") %>%
   mutate(plot = 'log2(Relative abundances)', 
-         group = "E2C vs E1") %>%
+         group = "E1 vs E2C") %>%
   left_join(input_taxonomy.H21_ARG_groups, by = c("ARG" = "feature"))%>%
   filter(Group %in% intersect(maaslin_H21_E1_E2C_effluxpumps_and_metals_results_2$Group,
                               ancom_H21_E1_E2C_phase_effluxpumps_and_metals$Group))%>%
@@ -23519,7 +23526,7 @@ ARG_groups_H21_E1_E2C_metal_effluxpumps_log_corr_abun <- ancombc_output_H21_E1_E
   left_join(metadata_maaslin_H21_E1_E2C_ARG_metals_effluxpumps%>%rownames_to_column(var="SampleID"), by = "SampleID")%>%
   select(Group, SampleID, logvalue, Date_num_phase_abbrv)%>%
   mutate(plot = 'log(Bias-corrected abundances)', 
-         group = "E2C vs E1")
+         group = "E1 vs E2C")
 ARG_groups_H21_E1_E2C_metal_effluxpumps_log_corr_abun
 
 #Put together objects to plot DA
@@ -23550,10 +23557,10 @@ DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# E2C vs E1           1
+# E1 vs E2C           1
 
 ###PLOTTING DA - METAL AND EFFLUX PUMP ARG GROUPS#####
-####Only E2C vs E1 ########
+####Only E1 vs E2C ########
 ##Ordering how I want the "Family" tax level to show up on the plot 
 input_taxonomy.H21_ARG_groups ##dataframe object for Taxonomy of H21 taxa
 
@@ -23598,8 +23605,8 @@ DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$plot <- factor(DA_H21_
                                                                              "log2(Relative abundances)"))
 DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$Date_num_phase_abbrv <- factor(DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$Date_num_phase_abbrv, 
                                                                                   levels = c(
-                                                                                    "E2C",
-                                                                                    "E1"
+                                                                                    "E1",
+                                                                                    "E2C"
                                                                                     ))
 
 DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$test <- factor(DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$test, 
@@ -23791,7 +23798,7 @@ ancom_P1_EA_PB_phase_effluxpumps_and_metals_1
 ##rework our group names so they're shorter and more manageable 
 ancom_P1_EA_PB_phase_effluxpumps_and_metals_2 <- ancom_P1_EA_PB_phase_effluxpumps_and_metals_1 %>%
   mutate(group= case_when(
-    group == "Date_num_phase_abbrvEA" ~ "PB vs EA",
+    group == "Date_num_phase_abbrvEA" ~ "EA vs PB",
     TRUE ~ group ##keeps original name for groups not specified 
   ))
 ancom_P1_EA_PB_phase_effluxpumps_and_metals_2$group ##Now the group names are shorter and more manageable
@@ -23839,7 +23846,7 @@ ancom_P1_EA_PB_phase_effluxpumps_and_metals %>%
   group_by(group) %>%
   summarise(n_DA_effluxpumps_and_metals = n())
 # group             n_DA_effluxpumps_and_metals
-#  PB vs EA                           5
+#  EA vs PB                           5
 
 ###MaAsLin3#######
 #ARG table (RA) 
@@ -23923,7 +23930,7 @@ input_taxonomy.P1_ARG_groups <- data.frame(phyloseq_ARG.samples.group.P1@tax_tab
 
 ##Final edits to put together for plot, keep only nitrifiers
 maaslin_P1_EA_PB_effluxpumps_and_metals_results_2 <- maaslin_P1_EA_PB_effluxpumps_and_metals_results%>%
-  mutate(group = case_when(value == "EA" ~ "PB vs EA"))%>%
+  mutate(group = case_when(value == "EA" ~ "EA vs PB"))%>%
   rename(pval = pval_individual,
          qval = qval_individual)%>% ##Renaming
   mutate(direction = ifelse(coef > 0, "elevated", "depleted"))%>%
@@ -23954,7 +23961,7 @@ DA_P1_EA_PB_effluxpumps_and_metals_plot_MaAslinANCOM.data <-
   ) %>%
   semi_join(DA_intersect_effluxpumps_and_metals_P1, by = c("group", "Group")) %>%
   mutate(group = factor(group, levels = c(
-    "PB vs EA"
+    "EA vs PB"
   )))
 DA_P1_EA_PB_effluxpumps_and_metals_plot_MaAslinANCOM.data
 
@@ -23964,7 +23971,7 @@ RA_MaaslinAncom_P1_EA_PB_effluxpumps_and_metals <- maaslin_P1_EA_PB_effluxpumps_
   rownames_to_column(var = "SampleID")%>%
   pivot_longer(cols = -SampleID, names_to = "ARG", values_to = "logvalue") %>%
   mutate(plot = 'log2(Relative abundances)', 
-         group = "PB vs EA") %>%
+         group = "EA vs PB") %>%
   left_join(input_taxonomy.P1_ARG_groups, by = c("ARG" = "feature"))%>%
   filter(Group %in% intersect(maaslin_P1_EA_PB_effluxpumps_and_metals_results_2$Group,
                               ancom_P1_EA_PB_phase_effluxpumps_and_metals$Group))%>%
@@ -23984,7 +23991,7 @@ ARG_groups_P1_EA_PB_metal_effluxpumps_log_corr_abun <- ancombc_output_P1_EA_PB_e
   left_join(metadata_maaslin_P1_EA_PB_ARG_metals_effluxpumps%>%rownames_to_column(var="SampleID"), by = "SampleID")%>%
   select(Group, SampleID, logvalue, Date_num_phase_abbrv)%>%
   mutate(plot = 'log(Bias-corrected abundances)', 
-         group = "PB vs EA")
+         group = "EA vs PB")
 ARG_groups_P1_EA_PB_metal_effluxpumps_log_corr_abun
 
 #Put together objects to plot DA
@@ -24015,10 +24022,10 @@ DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps %>%
   group_by(group) %>%
   summarise(n_DA_species = n())
 # group    n_DA_species
-# PB vs EA           4
+# EA vs PB           4
 
 ###PLOTTING DA - METAL AND EFFLUX PUMP ARG GROUPS#####
-####Only PB vs EA ########
+####Only EA vs PB ########
 ##Ordering how I want the "Family" tax level to show up on the plot 
 input_taxonomy.P1_ARG_groups ##dataframe object for Taxonomy of P1 taxa
 
@@ -24063,8 +24070,8 @@ DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$plot <- factor(DA_P1_EA_
                                                                                     "log2(Relative abundances)"))
 DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$Date_num_phase_abbrv <- factor(DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$Date_num_phase_abbrv, 
                                                                                          levels = c(
-                                                                                           "PB",
-                                                                                           "EA"
+                                                                                           "EA",
+                                                                                           "PB"
                                                                                          ))
 
 DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$test <- factor(DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$test, 
@@ -24081,7 +24088,8 @@ DA_P1_EA_PB_plot_MaAslinANCOM_ARG_metals_effluxpump <-
          )) +
   geom_boxplot(orientation = "y", notch=FALSE, outlier.size=0.5, 
                size = 0.5, alpha = 0.3) +
-  geom_point(size = 2, shape = 18, position = position_dodge(width = 0.75, orientation = "y")) +
+  geom_point(size = 2, shape = 18,
+              position = position_dodge(width = 0.75, orientation = "y")) +
   guides(color=guide_legend(order=1, title="Phase", title.position="top",
                             nrow = 1,
                             byrow = TRUE))+
