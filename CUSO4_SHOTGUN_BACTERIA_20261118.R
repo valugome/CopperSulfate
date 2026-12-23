@@ -1524,13 +1524,13 @@ Classified_phylum_abundance ##88% abundance by Classified Phyla
 write.csv(phyloseq.samples.bacteria.phylum.ra@otu_table, "phylum_otus.csv")
 write.csv(phyloseq.samples.bacteria.phylum.ra@tax_table, "phylum_taxa.csv")  
 
-#Just classified Phyla
+#Only classified Phyla
 phyloseq.samples.bacteria.phylum.classified.ra <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.phylum.ra)[, "Phylum"]),
   phyloseq.samples.bacteria.phylum.ra)
 phyloseq.samples.bacteria.phylum.classified.ra ##197 classified Phyla
 
-#Just unclassified Phyla
+#Only unclassified Phyla
 phyloseq.samples.bacteria.phylum.unclassified.ra <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.phylum.ra)[, "Phylum"]),
   phyloseq.samples.bacteria.phylum.ra)
@@ -1561,13 +1561,13 @@ Classified_class_abundance ##85.5% abundance by Classified Phyla
 write.csv(phyloseq.samples.bacteria.class.ra@otu_table, "class_otus.csv")
 write.csv(phyloseq.samples.bacteria.class.ra@tax_table, "class_taxa.csv")  
 
-#Just unclassified Classes
+#Only unclassified Classes
 phyloseq.samples.bacteria.class.unclassified.ra <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.class.ra)[, "Class"]),
   phyloseq.samples.bacteria.class.ra)
 phyloseq.samples.bacteria.class.unclassified.ra ##51 unclassified Classes
 
-#Just classified Classes
+#Only classified Classes
 phyloseq.samples.bacteria.class.classified.ra <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.class.ra)[, "Class"]),
   phyloseq.samples.bacteria.class.ra)
@@ -1598,13 +1598,13 @@ Classified_order_abundance ##79.5% abundance by Classified orders
 write.csv(phyloseq.samples.bacteria.order.ra@otu_table, "order_otus.csv")
 write.csv(phyloseq.samples.bacteria.order.ra@tax_table, "order_taxa.csv")  
 
-#Just unclassified Orders
+#Only unclassified Orders
 phyloseq.samples.bacteria.order.unclassified.ra <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.order.ra)[, "Order"]),
   phyloseq.samples.bacteria.order.ra)
 phyloseq.samples.bacteria.order.unclassified.ra ##232 unclassified orders
 
-#Just classified Orders
+#Only classified Orders
 phyloseq.samples.bacteria.order.classified.ra <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.order.ra)[, "Order"]),
   phyloseq.samples.bacteria.order.ra)
@@ -1649,7 +1649,7 @@ phyloseq.samples.bacteria.family.unclassified.ra <- prune_taxa(
 phyloseq.samples.bacteria.family.unclassified.ra #849 unclassified families
 length(unique(phyloseq::tax_table(phyloseq.samples.bacteria.family.unclassified.ra)[, "Family"])) ##828 unclassified families (unique - without duplicates)
 
-#Just classified Families
+#Only classified Families
 phyloseq.samples.bacteria.family.classified.ra <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.family.ra)[, "Family"]),
   phyloseq.samples.bacteria.family.ra)
@@ -1689,7 +1689,7 @@ phyloseq.samples.bacteria.genus.unclassified.ra <- prune_taxa(
 phyloseq.samples.bacteria.genus.unclassified.ra #3781 unclassified genera
 length(unique(phyloseq::tax_table(phyloseq.samples.bacteria.genus.unclassified.ra)[, "Genus"])) ##3528 unclassified genera (unique - without duplicates)
 
-#Keep just classified Genera
+#Keep only classified Genera
 phyloseq.samples.bacteria.genus.classified.ra <- prune_taxa(
   !grepl("unknown|unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.genus.ra)[, "Genus"]),
   phyloseq.samples.bacteria.genus.ra)
@@ -1736,7 +1736,7 @@ phyloseq.samples.bacteria.species.unclassified.ra <- prune_taxa(
 phyloseq.samples.bacteria.species.unclassified.ra #20,273 unclassified species
 length(unique(phyloseq::tax_table(phyloseq.samples.bacteria.species.unclassified.ra)[, "Species"])) ##18,922 unclassified species (unique - without duplicates)
 
-#Keep just classified Genera
+#Keep only classified Genera
 phyloseq.samples.bacteria.species.classified.ra <- prune_taxa(
   !grepl("unknown|unclassified", phyloseq::tax_table(phyloseq.samples.bacteria.species.ra)[, "Species"]),
   phyloseq.samples.bacteria.species.ra)
@@ -1748,7 +1748,7 @@ length(unique(phyloseq::tax_table(phyloseq.samples.bacteria.species.classified.r
 ##CLASSIFICATION PERCENTAGES AT DIFFERENT TAXONOMIC LEVELS - BACTERIAL AND ARCHAEAL TAXA WITHIN ALL COMMUNITIES (INCLUDING UNCLASSIFIED READS) ####
 ###PHYLUM######
 phyloseq_with_unclassifieds_otu.samples.phylum.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.phylum.ra, 
                                                                         Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc # 199 phyla and 204 samples
@@ -1777,13 +1777,13 @@ Classified_phylum_abundance_withunclassifieds ##57.3% abundance by Classified Ph
 
 #6.41% + 57.3% = 63.71%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Phyla
+#Only classified Phyla
 phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc)[, "Phylum"]),
   phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc_classified ##197 classified Phyla
 
-#Just unclassified Phyla
+#Only unclassified Phyla
 phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc)[, "Phylum"]),
   phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc)
@@ -1791,7 +1791,7 @@ phyloseq_with_unclassifieds_otu.samples.phylum.ra_bacarc_unclassified ##2 unclas
 
 ###CLASS######
 phyloseq_with_unclassifieds_otu.samples.class.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.class.ra, 
                                                                        Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc # 696 Classes and 204 samples
@@ -1820,13 +1820,13 @@ Classified_class_abundance_withunclassifieds ##56.0% abundance by Classified Cla
 
 #7.74% + 56.0% = 63.74%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Classes
+#Only classified Classes
 phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc)[, "Class"]),
   phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc_classified ##645 classified Classes
 
-#Just unclassified Classes
+#Only unclassified Classes
 phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc)[, "Class"]),
   phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc)
@@ -1835,7 +1835,7 @@ phyloseq_with_unclassifieds_otu.samples.class.ra_bacarc_unclassified ##51 unclas
 
 ###ORDER######
 phyloseq_with_unclassifieds_otu.samples.order.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.order.ra, 
                                                                        Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc # 2583 orders and 204 samples
@@ -1864,13 +1864,13 @@ Classified_order_abundance_withunclassifieds ##52.5% abundance by Classified Ord
 
 #11.21% + 52.5% = 63.7%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Orders
+#Only classified Orders
 phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc)[, "Order"]),
   phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc_classified ##2351 classified Orders
 
-#Just unclassified Orders
+#Only unclassified Orders
 phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc)[, "Order"]),
   phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc)
@@ -1879,7 +1879,7 @@ phyloseq_with_unclassifieds_otu.samples.order.ra_bacarc_unclassified ##232 uncla
 
 ###FAMILY######
 phyloseq_with_unclassifieds_otu.samples.family.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.family.ra, 
                                                                         Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc # 7596 Families and 204 samples
@@ -1915,13 +1915,13 @@ Classified_family_abundance_withunclassifieds ##51.6% abundance by Classified Fa
 
 #12.1% + 51.6% = 63.71%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Families
+#Only classified Families
 phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc)[, "Family"]),
   phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc_classified ##6747 classified Families
 
-#Just unclassified Families
+#Only unclassified Families
 phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc)[, "Family"]),
   phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc)
@@ -1930,7 +1930,7 @@ phyloseq_with_unclassifieds_otu.samples.family.ra_bacarc_unclassified ##849 uncl
 
 ###GENUS######
 phyloseq_with_unclassifieds_otu.samples.genus.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.genus.ra, 
                                                                        Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc # 41284 Genera and 204 samples
@@ -1962,13 +1962,13 @@ Classified_genus_abundance_withunclassifieds ##% abundance by Classified Genera
 
 #% + % = 63.8%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Genera
+#Only classified Genera
 phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc)[, "Genus"]),
   phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc_classified ##37503 classified Genera
 
-#Just unclassified Genera
+#Only unclassified Genera
 phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc)[, "Genus"]),
   phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc)
@@ -1976,7 +1976,7 @@ phyloseq_with_unclassifieds_otu.samples.genus.ra_bacarc_unclassified ##3781 uncl
 
 ###SPECIES######
 phyloseq_with_unclassifieds_otu.samples.species.ra #Relative abundances with all taxa and unclassified reads
-#Pick just bacterial and archaeal taxa
+#Pick only bacterial and archaeal taxa
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc <- subset_taxa(phyloseq_with_unclassifieds_otu.samples.species.ra, 
                                                                          Domain %in% c("Bacteria", "Archaea"))
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc # 219873 Species and 204 samples
@@ -2007,13 +2007,13 @@ Classified_species_abundance_withunclassifieds ##% abundance by Classified Speci
 
 #% + % = 63.71%. The rest are unclassified reads, eukaryotic, and viral taxa
 
-#Just classified Species
+#Only classified Species
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc_classified <- prune_taxa(
   !grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc)[, "Species"]),
   phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc)
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc_classified ## 199600 classified Species
 
-#Just unclassified Species
+#Only unclassified Species
 phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc_unclassified <- prune_taxa(
   grepl("unclassified", phyloseq::tax_table(phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc)[, "Species"]),
   phyloseq_with_unclassifieds_otu.samples.species.ra_bacarc)
@@ -2151,7 +2151,7 @@ metadata_phyloseq.samples.bacteria %>%
     max_naive = max(Date_num_established, na.rm = TRUE)
   )
 
-#####Plot - Just Shannon, Copper and Ammonia levels####
+#####Plot - Only Shannon, Copper and Ammonia levels####
 alpha_div_wq_date_num_factor <- ggplot(alpha_div_wq_time_long%>%
                                          filter(Index %in% c("Copper_level_mg_L",
                                                              "Shannon",
@@ -2410,7 +2410,7 @@ metadata_phyloseq.samples.nitrifiers %>%
     max_naive = max(Date_num_established, na.rm = TRUE)
   )
 
-###Plot - Just  Shannon, Copper and Ammonia levels#####
+###Plot - Only  Shannon, Copper and Ammonia levels#####
 alpha_div_nit_wq_date_num_factor <- ggplot(alpha_div_nit_wq_time_long%>%
                                              filter(Index %in% c("Copper_level_mg_L",
                                                                  "Shannon",
@@ -12682,7 +12682,7 @@ phyloseq.samples.bacteria.H21.E1.E2C.ra.bray.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv, levels = c("E2C", "E1"))
 set.seed(98)
@@ -12843,7 +12843,7 @@ phyloseq.samples.bacteria.H21.E1.E2C.clr.aitch.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv, levels = c("E2C", "E1"))
 set.seed(98)
@@ -13025,7 +13025,7 @@ phyloseq.samples.nitrifiers_H21.E1.E2C.ra.bray.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.H21.E1.E2C_metadata$Date_num_phase_abbrv, 
          levels = c("E2C", "E1"))
@@ -13185,7 +13185,7 @@ phyloseq.samples.nitrifiers_H21.E1.E2C.clr.aitch.ord_plot_segs <- merge(phyloseq
                                                                  by = 'Date_num_phase_abbrv', 
                                                                  sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 set.seed(98)
 phase_H21.E1.E2C_nitrifiers_aitch_adonis  <- adonis2(phyloseq.samples.nitrifiers_H21.E1.E2C.clr.aitch ~ 
                                                 Date_num_phase_abbrv, 
@@ -13361,7 +13361,7 @@ phyloseq.samples.bacteria.P1.EA.PB.ra.bray.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv, levels = c("PB", "EA"))
 set.seed(98)
@@ -13522,7 +13522,7 @@ phyloseq.samples.bacteria.P1.EA.PB.clr.aitch.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv, levels = c("PB", "EA"))
 set.seed(98)
@@ -13704,7 +13704,7 @@ phyloseq.samples.nitrifiers_P1.EA.PB.ra.bray.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv <- 
   factor(phyloseq.samples.P1.EA.PB_metadata$Date_num_phase_abbrv, 
          levels = c("PB", "EA"))
@@ -13868,7 +13868,7 @@ phyloseq.samples.nitrifiers_P1.EA.PB.clr.aitch.ord_plot_segs <- merge(phyloseq.s
                                                                       by = 'Date_num_phase_abbrv', 
                                                                       sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 set.seed(98)
 phase_P1.EA.PB_nitrifiers_aitch_adonis  <- adonis2(phyloseq.samples.nitrifiers_P1.EA.PB.clr.aitch ~ 
                                                        Date_num_phase_abbrv, 
@@ -14220,7 +14220,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                              by = 'Date_num_phase_abbrv', 
 #                                                              sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.H21_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.H21_metadata$Date_num_phase_abbrv, levels = c("E2", "L", "T1", 'E1', "T2", 'T3'))
 # set.seed(98)
@@ -14434,7 +14434,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                                by = 'Date_num_phase_abbrv', 
 #                                                                sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.H21_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.H21_metadata$Date_num_phase_abbrv, levels = c("E2", "L", "T1", 'E1', "T2", 'T3'))
 # set.seed(98)
@@ -14652,7 +14652,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                                by = 'Date_num_phase_abbrv', 
 #                                                                sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.H21_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.H21_metadata$Date_num_phase_abbrv, levels = c("E2", "L", "T1", 'E1', "T2", 'T3'))
 # set.seed(98)
@@ -14875,7 +14875,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                                  by = 'Date_num_phase_abbrv', 
 #                                                                  sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.H21_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.H21_metadata$Date_num_phase_abbrv, levels = c("E2", "L", "T1", 'E1', "T2", 'T3'))
 # set.seed(98)
@@ -15103,7 +15103,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                             by = 'Date_num_phase_abbrv', 
 #                                                             sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.P1_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.P1_metadata$Date_num_phase_abbrv, levels = c("P", "L", "T1", 'E'))
 # set.seed(98)
@@ -15308,7 +15308,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                               by = 'Date_num_phase_abbrv', 
 #                                                               sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.P1_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.P1_metadata$Date_num_phase_abbrv, levels = c("P", "L", "T1", 'E'))
 # set.seed(98)
@@ -15517,7 +15517,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                               by = 'Date_num_phase_abbrv', 
 #                                                               sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.P1_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.P1_metadata$Date_num_phase_abbrv, levels = c("P", "L", "T1", 'E', "T2", 'T3'))
 # set.seed(98)
@@ -15727,7 +15727,7 @@ write_xlsx(stable10, "SupplementaryTable10.xlsx")
 #                                                                 by = 'Date_num_phase_abbrv', 
 #                                                                 sort = F)
 # 
-# ######PERMANOVA - Just phase####
+# ######PERMANOVA - Only phase####
 # phyloseq.samples.P1_metadata$Date_num_phase_abbrv <- 
 #   factor(phyloseq.samples.P1_metadata$Date_num_phase_abbrv, levels = c("P", "L", "T1", 'E', "T2", 'T3'))
 # set.seed(98)
@@ -16205,7 +16205,7 @@ phyloseq.samples.nitrifiers_H21_P1.ra_phase_reference_taxa.bray.ord_plot_segs <-
         by = 'Date_num_phase_abbrv', 
         sort = F)
 
-######PERMANOVA - Just phase####
+######PERMANOVA - Only phase####
 phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv <- 
   factor(phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv, levels = c("E2C", "PB"))
 set.seed(98)
@@ -16397,7 +16397,7 @@ phyloseq.samples.nitrifiers_H21_P1.clr_phase_reference_taxa_aitch.ord_plot_segs 
         sort = F)
 
 
-######PBERMANOVA - Just phase####
+######PBERMANOVA - Only phase####
 phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv <- 
   factor(phyloseq.samples_metadata_E2C_PB$Date_num_phase_abbrv, levels = c("E2C", "PB"))
 set.seed(98)
@@ -17035,7 +17035,7 @@ DA_H21_E1_E2C_phase_plot_together_01_RA$test <- factor(DA_H21_E1_E2C_phase_plot_
                                                      levels = c("ANCOM-BC",
                                                                 "MaAsLin3"))
 
-#DA plot - Just E1 vs E2C
+#DA plot - Only E1 vs E2C
 DA_H21_plot_MaAslinANCOM_E1E2C <-
   ggplot(data=DA_H21_E1_E2C_phase_plot_together_01_RA%>%filter(grepl("abundances", plot)),
          aes(y=Species, 
@@ -17208,7 +17208,7 @@ ancom_P1_phase_nitrifiers <- res_P1_nitrifiers %>%
     names_to = c(".value", "group"),
     names_pattern = "(lfc|passed_ss|se|p|q|diff_robust)_(.*)"
   ) %>%
-  filter(grepl("Date", group)) %>% #Just the date_num_phase_abbrv effect
+  filter(grepl("Date", group)) %>% #Only the date_num_phase_abbrv effect
   arrange(taxon)
 ancom_P1_phase_nitrifiers
 
@@ -17502,7 +17502,7 @@ DA_P1_phase_plot_together_01_RA %>%
 #Which Nitrosopumilus species are they?
 DA_P1_Nitrosopumilus_phase_comparisons <- DA_P1_phase_plot_together_01_RA %>%
   filter(!is.na(coef)) %>%
-  filter(!test == "MaAsLin3")%>% #Just checking one test, at this point the filter has already picked those DA with both tests
+  filter(!test == "MaAsLin3")%>% #Only checking one test, at this point the filter has already picked those DA with both tests
   filter(grepl("Nitrosopumilus", Species)) 
 DA_P1_Nitrosopumilus_phase_comparisons
 
@@ -17577,7 +17577,7 @@ DA_P1_phase_plot_together_01_RA$test <- factor(DA_P1_phase_plot_together_01_RA$t
                                                   levels = c("ANCOM-BC",
                                                              "MaAsLin3"))
 
-#DA plot - Just EA vs PB
+#DA plot - Only EA vs PB
 DA_P1_plot_MaAslinANCOM_EAPB <-
   ggplot(data=DA_P1_phase_plot_together_01_RA%>%filter(grepl("abundances", plot)),
          aes(y=Species, 
@@ -18350,7 +18350,7 @@ ggsave("Figure3.png",
 #                                                      levels = c("ANCOM-BC",
 #                                                                 "MaAsLin3"))
 # 
-# #DA plot - Just E1 vs E2
+# #DA plot - Only E1 vs E2
 # DA_H21_plot_MaAslinANCOM_E1E2 <-
 #   ggplot(data=DA_H21_phase_plot_together_01_RA_E1E2%>%filter(grepl("abundances", plot)),
 #          aes(y=Species, 
@@ -19121,7 +19121,7 @@ ggsave("Figure3.png",
 #                                                   levels = c("ANCOM-BC",
 #                                                              "MaAsLin3"))
 # 
-# #DA plot - Just E vs P
+# #DA plot - Only E vs P
 # DA_P1_plot_MaAslinANCOM_EAPB <-
 #   ggplot(data=DA_P1_phase_plot_together_01_RA%>%filter(grepl("abundances", plot)),
 #          aes(y=Species, 
@@ -19711,7 +19711,7 @@ alpha_div_ARG_wq_time_long <- alpha_div_ARG_meta %>%
     "Alkalinity_mg_L"
   )))
 
-####Plot - Just  Shannon, Copper and Ammonia levels - Date number since start of sampling####
+####Plot - Only  Shannon, Copper and Ammonia levels - Date number since start of sampling####
 alpha_div_ARG_wq_date_num_factor <- ggplot(alpha_div_ARG_wq_time_long%>%
                                              filter(Index %in% c("Copper_level_mg_L",
                                                                  "Shannon",
@@ -23613,7 +23613,7 @@ DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps$test <- factor(DA_H21_
                                                                   levels = c("ANCOM-BC",
                                                                              "MaAsLin3"))
 
-#DA plot - Just E1 vs E2
+#DA plot - Only E1 vs E2
 DA_H21_E1_E2C_plot_MaAslinANCOM_ARG_metals_effluxpump <-
   ggplot(data=DA_H21_E1_E2C_phase_plot_together_ARG_metals_efflux_pumps%>%filter(grepl("abundances", plot)),
          aes(y=Group, 
@@ -24078,7 +24078,7 @@ DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps$test <- factor(DA_P1_EA_
                                                                          levels = c("ANCOM-BC",
                                                                                     "MaAsLin3"))
 
-#DA plot - Just EA vs E2
+#DA plot - Only EA vs E2
 DA_P1_EA_PB_plot_MaAslinANCOM_ARG_metals_effluxpump <-
   ggplot(data=DA_P1_EA_PB_phase_plot_together_ARG_metals_efflux_pumps%>%filter(grepl("abundances", plot)),
          aes(y=Group, 
@@ -24628,7 +24628,7 @@ ggsave("Figure4.png",
 #                                                                   levels = c("ANCOM-BC",
 #                                                                              "MaAsLin3"))
 # 
-# #DA plot - Just E1 vs E2
+# #DA plot - Only E1 vs E2
 # DA_H21_plot_MaAslinANCOM_E1E2_ARG_metals_effluxpump <-
 #   ggplot(data=DA_H21_phase_plot_together_ARG_metals_efflux_pumps%>%filter(grepl("abundances", plot)),
 #          aes(y=Group, 
@@ -25134,7 +25134,7 @@ ggsave("Figure4.png",
 #                                                                     levels = c("ANCOM-BC",
 #                                                                                "MaAsLin3"))
 # 
-# #DA plot - Just E vs P
+# #DA plot - Only E vs P
 # DA_P1_plot_MaAslinANCOM_EAPB_ARG_metals_effluxpump <-
 #   ggplot(data=DA_P1_phase_plot_together_ARG_metals_efflux_pumps_EP%>%filter(grepl("abundances", plot)),
 #          aes(y=Group, 
@@ -25759,7 +25759,7 @@ ggsave("Figure4.png",
 # # #order.filt.palette <- unname(alphabet2())
 # # palette_copper_gene_groups$'Others <0.1% RA' <- "grey95"
 # 
-# # #Just top most abundant groups to include in legend
+# # #Only top most abundant groups to include in legend
 # # top_taxa_copper_groups <- top_taxa_legend(phyloseq_ARG.samples.group.ra.copper.melt, taxlevel = "Group", n = 23)
 # 
 # #Plot
