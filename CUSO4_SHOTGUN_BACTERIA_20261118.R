@@ -3283,26 +3283,6 @@ family_named_palette_bacarc$'Nitrosopumilaceae' <- "#951942"
 family_named_palette_bacarc$'Others <0.5% RA' <- "grey95"
 
 
-##Create color palette - based on families within the same order
-palette_family_level_bacarc_df <- phyloseq.samples.bacteria.family.filt.melt %>% 
-  arrange(Order, Family) %>%   # ensure consistent shading order
-  group_by(Order) %>%
-  mutate(
-    base_color = order_named_palette_bacarc[Order],
-    shade = seq(0.02, 0.5, length.out = n()),  # avoid extremes
-    color = darken(base_color, amount = shade)
-  ) %>%
-  ungroup()
-palette_family_level_bacarc_df
-
-#Set up final palette
-family_named_palette_bacarc <- setNames(
-  palette_family_level_bacarc_df$color,
-  palette_family_level_bacarc_df$Family)
-family_named_palette_bacarc
-family_named_palette_bacarc$'Nitrosopumilaceae' <- "#951942"
-family_named_palette_bacarc$'Others <0.5% RA' <- "grey95"
-
 ##If too many taxa for the legend, apply the function to obtain top ones
 top_families_bacarc <- top_taxa_legend(phyloseq.samples.bacteria.family.filt.melt,
                                        taxlevel = "Family", 
