@@ -35,4 +35,103 @@ trimmomatic PE \
 ```
 Only paired end reads for which both mates passed quality control were included in downstream analyses.
 
+## Taxonomic Classification
 
+### Initial classification (core_nt)
+
+Quality-filtered reads were classified in paired-end mode (`--paired`) with Kraken2 (v2.1.4) and a confidence threshold of 0.05 (`--confidence 0.05`). The prebuilt `core_nt` index (NCBI Core Nucleotide database, built 10/15/2025) was downloaded from [Ben Langmead's index collection](https://benlangmead.github.io/aws-indexes/k2).
+
+```bash
+confidence_level=0.05
+kraken2_db="$db_path/core_nt/"
+
+kraken2 --db "${kraken2_db}" \
+    --paired "${read1}" "${read2}" \
+    --confidence "${confidence_level}" \
+    --output "${output_dir}/${sample_id}.kraken.result" \
+    --threads "${threads}"
+```
+
+### Report generation
+
+Reports were generated with `make_kreport.py` from [KrakenTools](https://github.com/jenniferlu717/KrakenTools).
+
+```bash
+results_suffix="kraken.result"
+reports_suffix="kraken.report"
+
+python KrakenTools/make_kreport.py \
+    -i "${kraken_results_dir}/${sample}.${results_suffix}" \
+    -t "${kraken_taxonomy_file}" \
+    -o "${kraken_reports_dir}/${sample}.${reports_suffix}"
+```
+
+Per-sample reports were combined into a wide-format matrix.
+
+```bash
+python kraken2_long_to_wide.py \
+    -i "${kraken_reports}"/*.kraken.report \
+    -o "kraken_analytic_matrix.conf_${confidence_level}.csv"
+```
+
+### Read extraction
+
+Reads assigned to Bacteria (TaxID 2) or Archaea (TaxID 2157), or left unclassified (TaxID 0), were extracted from the `core_nt` results with KrakenTools' `extract_kraken_reads.py`. `--include-children` retained all reads classified within these taxa, and `--include-parents` retained reads classified only as `root` or `cellular organisms`.
+
+```bash
+taxid="0 2 2157"  # 0 = unclassified, 2 = Bacteria, 2157 = Archaea
+results_suffix="kraken.result"
+reports_suffix="kraken.report"
+
+# ${taxid} is left unquoted so each ID is passed separately
+python KrakenTools/extract_kraken_reads.py \
+    -k "${kraken_results_dir}/${sample}.${results_suffix}" \
+    -r "${kraken_reports_dir}/${sample}.${reports_suffix}" \
+    -s1 "${reads_dir}/${sample}.1P.fastq.gz" \
+    -s2 "${reads_dir}/${sample}.2P.fastq.gz" \
+    -t ${taxid} \
+    --include-children \
+    --include-parents \
+    --fastq-output \
+    -o "${extracted_reads_dir}/${sample}_bac_arc_unclassified_1.fastq" \
+    -o2 "${extracted_reads_dir}/${sample}_bac_arc_unclassified_2.fastq"
+```
+
+The extracted reads were compressed with `pigz`.
+
+```bash
+pigz -p "${threads}" *.fastq
+```
+
+### Reclassification (GTDB)
+
+Extracted reads were reclassified in paired-end mode with a prebuilt Kraken2 index of bacterial and archaeal genomes from the Genome Taxonomy Database (GTDB release 232, index built **TODO: date**), using the same confidence threshold (0.05).
+
+```bash
+kraken2_db="$db_path/gtdb_R232/"
+confidence_level=0.05
+
+kraken2 --db "${kraken2_db}" \
+    --paired "${read1}" "${read2}" \
+    --confidence "${confidence_level}" \
+    --output "${output_dir}/${sample_id}.kraken.result" \
+    --report "${report_dir}/${sample_id}.kraken.report" \
+    --threads "${threads}"
+```
+
+Reports were then regenerated with `make_kreport.py` from [KrakenTools](https://github.com/jenniferlu717/KrakenTools).
+
+```bash
+python KrakenTools/make_kreport.py \
+    -i "${kraken_results_dir}/${sample}.${results_suffix}" \
+    -t "${kraken_taxonomy_file}" \
+    -o "${kraken_reports_dir}/${sample}.${reports_suffix}"
+```
+
+Per-sample reports were combined into a wide-format matrix.
+
+```bash
+python parallel_kraken_long_to_wide_gtdb.py \
+    -i "${kraken_reports}"/*.kraken.report \
+    -o "kraken_analytic_matrix_GTDB.conf_${confidence_level}.csv"
+```
