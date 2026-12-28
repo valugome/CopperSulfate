@@ -415,7 +415,8 @@ str(bin_eggnog_matrix_clean_nitrosopumilus_ordered_long)
 
 
 ###Metadata for MAGs and reference genomes#####
-metadata <- read.csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/MAGs/Trees/Nitrosopumilaceae/naive_and_established_updated/tree_naive_and_established_metadata.csv')
+metadata <- read.csv(
+  '/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/MAGs/Trees/Nitrosopumilaceae/naive_and_established_updated/Only_Nitrosopumilus/tree_naive_and_established_nitrosopumilus_metadata.csv')
 str(metadata)
 
 ###To add dendrograms#######
@@ -983,6 +984,7 @@ target_amoA_copper_resistance_bind_level_factor
 
 #Order the indeces
 ordered_idx_amoA_copper <- order(target_amoA_copper_resistance_bind_level_factor)
+
 
 #Apply the order
 target_level_amoA_copper_resistance_and_binding_ordered <- 
