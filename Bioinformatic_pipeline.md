@@ -87,8 +87,8 @@ reports_suffix="kraken.report"
 python KrakenTools/extract_kraken_reads.py \
     -k "${kraken_results_dir}/${sample_id}.${results_suffix}" \
     -r "${kraken_reports_dir}/${sample_id}.${reports_suffix}" \
-    -s1 "${reads_dir}/${sample_id}.1P.fastq.gz" \
-    -s2 "${reads_dir}/${sample_id}.2P.fastq.gz" \
+    -s1 "${trimmed_reads_dir}/${sample_id}.1P.fastq.gz" \
+    -s2 "${trimmed_reads_dir}/${sample_id}.2P.fastq.gz" \
     -t ${taxid} \
     --include-children \
     --include-parents \
@@ -139,4 +139,51 @@ Per-sample reports were combined into a wide-format count matrix.
 python parallel_kraken_long_to_wide_gtdb.py \
     -i "${kraken_reports}"/*.kraken.report \
     -o "kraken_analytic_matrix_GTDB.conf_${confidence_level}.csv"
+```
+
+
+## Assembly-based analyses
+### Assembly
+
+Merged (`-r`) and unmerged (`--12`) reads from each sample were assembled together with MEGAHIT (v1.2.9).
+
+```bash
+megahit --presets meta-sensitive \
+    -t "${threads}" \
+    --12 "${read12}" \
+    -r "${read3}" \
+    -o "${sample_id}"
+```
+
+### Indexing and alignment
+
+Contigs were indexed and reads aligned to them with BWA-MEM (v0.7.17), with unmerged reads in paired-end mode (`-p`) and merged reads in single-end mode.
+
+```bash
+sample_index="${index_dir}/${sample_id}/${sample_id}" # path + filename prefix for the index
+mkdir -p "${index_dir}/${sample_id}" 
+bwa index -p "${sample_index}" "${assembly}_file" # index the contigs, saved under that prefix
+
+bwa mem -p -t "${threads}" "${sample_index}" "${read12}" > "${sam_dir}/${sample_id}.sam"
+bwa mem -t "${threads}" "${sample_index}" "${read3}" > "${sam_dir}/${sample_id}_merged.sam"
+```
+
+### BAM processing
+
+Alignments were converted to BAM, sorted, merged per sample and indexed with SAMtools (v1.18).
+
+```bash
+# Convert SAM to BAM
+samtools view -@ "${threads}" -Sb -o "${bam_dir}/${sample_id}.bam" "${sam_dir}/${sample_id}.sam"
+samtools view -@ "${threads}" -Sb -o "${bam_dir}/${sample_id}_merged.bam" "${sam_dir}/${sample_id}_merged.sam"
+
+# Sort
+samtools sort -@ "${threads}" -O bam -o "${sorted_dir}/${sample_id}_sorted.bam" "${bam_dir}/${sample_id}.bam"
+samtools sort -@ "${threads}" -O bam -o "${sorted_dir}/${sample_id}_merged_sorted.bam" "${bam_dir}/${sample_id}_merged.bam"
+
+# Merge and index
+samtools merge -@ "${threads}" -o "${final_bam_dir}/${sample_id}.bam" \
+    "${sorted_dir}/${sample_id}_sorted.bam" \
+    "${sorted_dir}/${sample_id}_merged_sorted.bam"
+samtools index "${final_bam_dir}/${sample_id}.bam"
 ```
