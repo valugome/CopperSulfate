@@ -89,14 +89,14 @@ source("/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Docu
 #Counts from core_nt kraken classifications###
 counts_raw_ntcore <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/Ntcore/kraken_analytic_matrix.conf_0.05.csv')
 
-#Unclassified counts from core_nt kraken classifications##
-unclassified_counts_ntcore <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/Ntcore/unclassifieds_kraken_analytic_matrix.conf_0.05.csv')
+# #Unclassified counts from core_nt kraken classifications##
+# unclassified_counts_ntcore <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/Ntcore/unclassifieds_kraken_analytic_matrix.conf_0.05.csv')
 
 #Counts of reads that were classified with ntcore as bacteria, archaea, just root, or just cellular organisms or left unclassified were afterwards classified using a GTDB kraken index##
 counts_raw_GTDB <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/GTDB/kraken_analytic_matrix_GTDB.conf_005.csv')
 
-#Unclassified counts from GTDB kraken classifications##
-unclassified_counts_GTDB <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/GTDB/unclassifieds_kraken_analytic_matrix_GTDB.conf_005.csv')
+# #Unclassified counts from GTDB kraken classifications##
+# unclassified_counts_GTDB <- readr::read_csv('/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Kraken2/paired_end_ntcore_and_GTDB_20261027/Conf_05/GTDB/unclassifieds_kraken_analytic_matrix_GTDB.conf_005.csv')
 
 ##Separating into taxonomic ranks#####
 ###Nt core (has 8 classification ranks from Domain to Species)########
