@@ -43,7 +43,7 @@ Quality-filtered reads (`${sample_id}.{1,2}P.fastq.gz`) were classified in paire
 
 ```bash
 confidence_level=0.05
-kraken2_db="$db_path/core_nt/"
+kraken2_db="${db_path}/core_nt/"
 
 kraken2 --db "${kraken2_db}" \
     --paired "${read1}" "${read2}" \
@@ -109,7 +109,7 @@ pigz -p "${threads}" *.fastq
 Extracted reads (`${sample_id}_bac_arc_unclassified_{1,2}.fastq.gz`) were reclassified in paired-end mode with a prebuilt Kraken2 index of bacterial and archaeal genomes from the Genome Taxonomy Database (GTDB release 232, index built **TODO: date**), using the same confidence threshold (0.05).
 
 ```bash
-kraken2_db="$db_path/gtdb_R232/"
+kraken2_db="${db_path}/gtdb_R232/"
 confidence_level=0.05
 
 kraken2 --db "${kraken2_db}" \
