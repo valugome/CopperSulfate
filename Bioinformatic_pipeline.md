@@ -142,7 +142,25 @@ python parallel_kraken_long_to_wide_gtdb.py \
 ```
 
 
-## Assembly-based analyses
+## Recovery of Metagenome-Assembled Genomes (MAGs)
+
+### Read merging
+
+Quality-filtered reads were merged with FLASH (v2.2.0) using a maximum overlap of 150 bp. Unmerged reads were kept in an interleaved file.
+
+```bash
+flash \
+    "${trimmed_reads_dir}/${sample_id}.1P.fastq.gz" \
+    "${trimmed_reads_dir}/${sample_id}.2P.fastq.gz" \
+    -M 150 \
+    -d "${output_dir}" \
+    -o "${sample_id}" \
+    --compress-prog=pigz \
+    --suffix=gz \
+    --compress-prog-args='-p 8' \
+    --interleaved-output
+```
+
 ### Assembly
 
 Merged (`-r`) and unmerged (`--12`) reads from each sample were assembled together with MEGAHIT (v1.2.9).
