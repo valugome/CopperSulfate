@@ -67,7 +67,7 @@ python KrakenTools/make_kreport.py \
     -o "${kraken_reports_dir}/${sample_id}.${reports_suffix}"
 ```
 
-Per-sample reports were combined into a wide-format matrix.
+Per-sample reports were combined into a wide-format count matrix.
 
 ```bash
 python kraken2_long_to_wide.py \
@@ -133,7 +133,7 @@ python KrakenTools/make_kreport.py \
     -o "${kraken_reports_dir}/${sample_id}.${reports_suffix}"
 ```
 
-Per-sample reports were combined into a wide-format matrix.
+Per-sample reports were combined into a wide-format count matrix.
 
 ```bash
 python parallel_kraken_long_to_wide_gtdb.py \
