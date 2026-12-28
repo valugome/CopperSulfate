@@ -1,6 +1,8 @@
 # Bioinformatic Pipeline
 
-## Trimmomatic
+## Read-based analyses
+
+### Trimmomatic
 
 Paired-end reads were quality and adapter trimmed with Trimmomatic (v0.39, Java 11) using the following parameters:
 
