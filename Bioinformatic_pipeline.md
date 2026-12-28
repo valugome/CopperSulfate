@@ -83,7 +83,6 @@ taxid="0 2 2157"  # 0 = unclassified, 2 = Bacteria, 2157 = Archaea
 results_suffix="kraken.result"
 reports_suffix="kraken.report"
 
-# ${taxid} is left unquoted so each ID is passed separately
 python KrakenTools/extract_kraken_reads.py \
     -k "${kraken_results_dir}/${sample}.${results_suffix}" \
     -r "${kraken_reports_dir}/${sample}.${reports_suffix}" \
