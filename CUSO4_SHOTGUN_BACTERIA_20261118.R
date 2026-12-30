@@ -366,7 +366,7 @@ top_genera_zymo <- phyloseq.controls.zymo.ra.genus.melt %>%
       round(sd_ra, 3)))%>%
   head(n = 30)%>%
   dplyr::select(Genus,`Mean Relative Abundance (%) ± SD`)
-top_genera_zymo #Does not include cryptococcus or sacharomyces, since those are not bacteria or archaea in GTDB
+top_genera_zymo 
 
 #Plot - GENUS 
 phyloseq.controls.zymo.ra.genus.filt <- merge_low_abundance_grouped_ra(phyloseq.controls.zymo.ra.genus, 
