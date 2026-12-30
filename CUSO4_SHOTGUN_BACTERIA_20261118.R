@@ -1403,7 +1403,7 @@ phyloseq.samples.genus <- tax_glom(phyloseq.samples, taxrank = "Genus", NArm = F
 phyloseq.samples.genus #89899 genera and 204 samples
 #Relative abundance
 phyloseq.samples.genus.ra <- transform_sample_counts(phyloseq.samples.genus,
-                                                     function(x) x/sum(x)*100) ##Relative abundance
+                                                     function(x) x/sum(x)*100) 
 phyloseq.samples.genus.ra #89,899 genera and 204 samples 
 
 ###Species#####
