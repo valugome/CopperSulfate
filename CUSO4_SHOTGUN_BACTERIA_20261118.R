@@ -107,7 +107,7 @@ tax_ranks_separated_ntcore <- counts_raw_ntcore %>%
            fill = "right") #fill = "right", missing components are added as "NA" to the right (last columns) instead of to the left 
 tax_ranks_separated_ntcore
 
-###GTDB (has 7 classification ranks from Bacteria to Species)########
+###GTDB (has 7 classification ranks from Domain to Species)########
 tax_ranks_separated_GTDB_tax <- counts_raw_GTDB %>%
   separate(taxa, 
            into = c("Domain", "Phylum", "Class", "Order", "Family", "Genus", "Species"), 
