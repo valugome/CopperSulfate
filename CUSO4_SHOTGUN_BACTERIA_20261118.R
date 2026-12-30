@@ -495,7 +495,7 @@ phyloseq.controls.zymo.ra.species.filt.melt <- psmelt(phyloseq.controls.zymo.ra.
 species_order_zymo_controls <- phyloseq.controls.zymo.ra.species.filt.melt %>%
   distinct(Species, Genus) %>%
   mutate(is_other = grepl("Others", Species)) %>%
-  arrange(is_other, Genus, Species) %>%   # non-Others first, by Family then Genus; Others last
+  arrange(is_other, Genus, Species) %>% 
   pull(Species) %>%
   unique()
 
