@@ -203,7 +203,6 @@ otu_table <- counts_ntcore_GTDB_filt %>%
 otu_table
 
 #METADATA####
-#This comes from an already clean metadata file with data for both systems, as well as positive and negative controls from the "Metadata_cleaning.R" script
 metadata <- readr::read_csv("/Users/valerialugo/Library/CloudStorage/OneDrive-TexasA&MUniversity/Documents/Projects/CuSo4/Sample_metadata/metadata_all_systems_phyloseq_final.csv")
 
 #Factor ordering
