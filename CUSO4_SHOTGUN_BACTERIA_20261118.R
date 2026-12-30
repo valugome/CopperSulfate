@@ -341,7 +341,7 @@ phyloseq.controls.zymo #19,626 taxa, 3 samples
 
 #Relative abundance
 phyloseq.controls.zymo.ra <- transform_sample_counts(phyloseq.controls.zymo, 
-                                                     function(x) x/sum(x)*100) ##Relative abundance 
+                                                     function(x) x/sum(x)*100) 
 ####GENUS LEVEL ############
 phyloseq.controls.zymo.ra.genus <- tax_glom(phyloseq.controls.zymo.ra, taxrank = "Genus", NArm = F)
 phyloseq.controls.zymo.ra.genus #8989 genera and 3 samples
@@ -1379,25 +1379,25 @@ phyloseq.samples.phylum <- tax_glom(phyloseq.samples, taxrank = "Phylum", NArm =
 phyloseq.samples.phylum #2754 Phyla and 204 samples
 #Relative abundance
 phyloseq.samples.phylum.ra <- transform_sample_counts(phyloseq.samples.phylum,
-                                                      function(x) x/sum(x)*100) ##Relative abundance 
+                                                      function(x) x/sum(x)*100) 
 ###Class#####
 phyloseq.samples.class <- tax_glom(phyloseq.samples, taxrank = "Class", NArm = F) 
 phyloseq.samples.class #3932 Classes and 204 samples
 #Relative abundance
 phyloseq.samples.class.ra <- transform_sample_counts(phyloseq.samples.class,
-                                                     function(x) x/sum(x)*100) ##Relative abundance 
+                                                     function(x) x/sum(x)*100) 
 ###Order#####
 phyloseq.samples.order <- tax_glom(phyloseq.samples, taxrank = "Order", NArm = F) 
 phyloseq.samples.order #11,708 orders and 204 samples
 #Relative abundance
 phyloseq.samples.order.ra <- transform_sample_counts(phyloseq.samples.order,
-                                                     function(x) x/sum(x)*100) ##Relative abundance 
+                                                     function(x) x/sum(x)*100) 
 ###Family#####
 phyloseq.samples.family <- tax_glom(phyloseq.samples, taxrank = "Family", NArm = F) 
 phyloseq.samples.family #23,426 families and 204 samples
 #Relative abundance
 phyloseq.samples.family.ra <- transform_sample_counts(phyloseq.samples.family,
-                                                      function(x) x/sum(x)*100) ##Relative abundance 
+                                                      function(x) x/sum(x)*100) 
 ###Genus (will take a while)####
 phyloseq.samples.genus <- tax_glom(phyloseq.samples, taxrank = "Genus", NArm = F) 
 phyloseq.samples.genus #89899 genera and 204 samples
@@ -1410,7 +1410,7 @@ phyloseq.samples.genus.ra #89,899 genera and 204 samples
 phyloseq.samples.species <- phyloseq.samples #Lowest rank is species
 #Relative abundance
 phyloseq.samples.species.ra <- transform_sample_counts(phyloseq.samples.species,
-                                                       function(x) x/sum(x)*100) ##Relative abundance 
+                                                       function(x) x/sum(x)*100) 
 
 
 ##Phyloseq without unclassified reads - just bacterial and archaeal taxa########
@@ -1421,40 +1421,40 @@ phyloseq.samples.bacteria.phylum <- tax_glom(phyloseq.samples.bacteria, taxrank 
 phyloseq.samples.bacteria.phylum #199 phyla and 204 samples
 #Relative abundance
 phyloseq.samples.bacteria.phylum.ra <- transform_sample_counts(phyloseq.samples.bacteria.phylum,
-                                                               function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                               function(x) x/sum(x)*100) 
 ###Class#####
 phyloseq.samples.bacteria.class <- tax_glom(phyloseq.samples.bacteria, taxrank = "Class", NArm = F) 
 phyloseq.samples.bacteria.class # 696 classes and 204 samples 
 #Relative abundance
 phyloseq.samples.bacteria.class.ra <- transform_sample_counts(phyloseq.samples.bacteria.class,
-                                                              function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                              function(x) x/sum(x)*100) 
 phyloseq.samples.bacteria.class.ra
 ###Order#####
 phyloseq.samples.bacteria.order <- tax_glom(phyloseq.samples.bacteria, taxrank = "Order", NArm = F) 
 phyloseq.samples.bacteria.order #2583 orders and 204 samples 
 #Relative abundance
 phyloseq.samples.bacteria.order.ra <- transform_sample_counts(phyloseq.samples.bacteria.order,
-                                                              function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                              function(x) x/sum(x)*100) 
 phyloseq.samples.bacteria.order.ra
 ###Family#####
 phyloseq.samples.bacteria.family <- tax_glom(phyloseq.samples.bacteria, taxrank = "Family", NArm = F) 
 phyloseq.samples.bacteria.family #7596 families and 204 samples
 #Relative abundance
 phyloseq.samples.bacteria.family.ra <- transform_sample_counts(phyloseq.samples.bacteria.family,
-                                                               function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                               function(x) x/sum(x)*100) 
 ###Genus (will take a while)#####
 phyloseq.samples.bacteria.genus <- tax_glom(phyloseq.samples.bacteria, taxrank = "Genus", NArm = F) 
 phyloseq.samples.bacteria.genus #41,284 genera and 204 samples 
 #Relative abundance
 phyloseq.samples.bacteria.genus.ra <- transform_sample_counts(phyloseq.samples.bacteria.genus,
-                                                              function(x) x/sum(x)*100) ##Relative abundance 
+                                                              function(x) x/sum(x)*100) 
 
 ###Species#####
 phyloseq.samples.bacteria.species <- phyloseq.samples.bacteria #Lowest rank is species
 phyloseq.samples.bacteria.species #219873 species and 204 samples
 #Relative abundance
 phyloseq.samples.bacteria.species.ra <- transform_sample_counts(phyloseq.samples.bacteria.species,
-                                                                function(x) x/sum(x)*100) ##Relative abundance 
+                                                                function(x) x/sum(x)*100) 
 
 ##Phyloseq with unclassified reads########
 phyloseq_with_unclassifieds_otu.samples #309,748 taxa and 204 samples
@@ -1464,39 +1464,39 @@ phyloseq_with_unclassifieds_otu.samples.phylum <- tax_glom(phyloseq_with_unclass
 phyloseq_with_unclassifieds_otu.samples.phylum #2,755 phyla and 204 samples
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.phylum.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.phylum,
-                                                                             function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                             function(x) x/sum(x)*100) 
 ###Class#####
 phyloseq_with_unclassifieds_otu.samples.class <- tax_glom(phyloseq_with_unclassifieds_otu.samples, taxrank = "Class", NArm = F) 
 phyloseq_with_unclassifieds_otu.samples.class #3933 classes and 204 samples
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.class.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.class,
-                                                                            function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                            function(x) x/sum(x)*100) 
 ###Order#####
 phyloseq_with_unclassifieds_otu.samples.order <- tax_glom(phyloseq_with_unclassifieds_otu.samples, taxrank = "Order", NArm = F) 
 phyloseq_with_unclassifieds_otu.samples.order #11709 orders and 204 samples
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.order.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.order,
-                                                                            function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                            function(x) x/sum(x)*100) 
 
 ###Family#####
 phyloseq_with_unclassifieds_otu.samples.family <- tax_glom(phyloseq_with_unclassifieds_otu.samples, taxrank = "Family", NArm = F) 
 phyloseq_with_unclassifieds_otu.samples.family #23,427 taxa and 204 samples
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.family.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.family,
-                                                                             function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                             function(x) x/sum(x)*100) 
 ###Genus (will take a while)#####
 phyloseq_with_unclassifieds_otu.samples.genus <- tax_glom(phyloseq_with_unclassifieds_otu.samples, taxrank = "Genus", NArm = F) 
 phyloseq_with_unclassifieds_otu.samples.genus #89,900 genera and 204 samples
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.genus.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.genus,
-                                                                            function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                            function(x) x/sum(x)*100) 
 phyloseq_with_unclassifieds_otu.samples.genus.ra #89,900 genera and 204 samples
 
 ###Species#####
 phyloseq_with_unclassifieds_otu.samples.species <- phyloseq_with_unclassifieds_otu.samples #Lowest rank is species
 #Relative abundance
 phyloseq_with_unclassifieds_otu.samples.species.ra <- transform_sample_counts(phyloseq_with_unclassifieds_otu.samples.species,
-                                                                              function(x) x/sum(x)*100) ##Relative abundance 
+                                                                              function(x) x/sum(x)*100)  
 
 ##CLASSIFICATION PERCENTAGES AT DIFFERENT TAXONOMIC LEVELS - BACTERIAL AND ARCHAEAL TAXA ####
 ###PHYLUM######
@@ -4373,7 +4373,7 @@ phyloseq.samples.nitrifiers.family #18 families and 204 samples
 
 #Relative abundance
 phyloseq.samples.nitrifiers.family.ra <- transform_sample_counts(phyloseq.samples.nitrifiers.family, 
-                                                                 function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                 function(x) x/sum(x)*100) 
 
 phyloseq.samples.nitrifiers.family.ra #18 families and 204 samples (RA)
 
@@ -4522,7 +4522,7 @@ phyloseq.samples.nitrifiers.species #1690 species and 204 samples
 
 #Relative abundance
 phyloseq.samples.nitrifiers.species.ra <- transform_sample_counts(phyloseq.samples.nitrifiers.species, 
-                                                                  function(x) x/sum(x)*100) ##Relative abundance from normalized data
+                                                                  function(x) x/sum(x)*100) 
 
 phyloseq.samples.nitrifiers.species.ra #1690 species and 204 samples (RA)
 
